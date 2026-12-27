@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Almendra SC";
+  src: url("../fonts/almendra-sc/AlmendraSC-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --copper: #ffc69f;
   --rose: #e7c7cf;
@@ -34,11 +42,11 @@ nav svg, h2 svg {
   stroke-linejoin: round;
   stroke-width: 1.65;
 }
-h1 { margin: 0 auto 0 0; color: #fff8f4; font-size: 1.3125rem; font-weight: 650; letter-spacing: -.035em; }
+h1 { margin: 0 auto 0 0; color: #fff8f4; font: 400 1.5625rem "Almendra SC", Georgia, serif; }
 h1::before {
   content: "";
-  width: 1.5em;
-  height: 1.5em;
+  width: 1.26em;
+  height: 1.26em;
   background: url("../images/favicon.svg") center / contain no-repeat;
 }
 h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
@@ -186,7 +194,7 @@ legend { padding: 0; margin-bottom: .4rem; }
   nav, nav button, h1 { gap: .35rem; }
   nav button { padding-inline: .15rem; }
   nav button + button::before { display: none; }
-  h1 { font-size: 1.05rem; }
+  h1 { font-size: 1.25rem; }
   .quick { gap: .4rem; }
   .skip { min-height: 32px; }
   input, select { padding-inline: .4rem; }

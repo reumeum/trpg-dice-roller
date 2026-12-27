@@ -241,7 +241,7 @@ class DiceTrayTests(unittest.TestCase):
         ):
             self.client.set_cookie("language", language)
             html = self.client.get("/").get_data(as_text=True)
-            self.assertIn(f"<h1>{name}</h1>", html)
+            self.assertIn('<h1 lang="en">Dice Tray</h1>', html)
             self.assertIn(f"<title>{name} | {description}</title>", html)
 
     def test_translation_keys_and_fallback(self):
