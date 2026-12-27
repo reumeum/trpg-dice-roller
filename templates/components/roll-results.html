@@ -1,37 +1,17 @@
-{% macro face_values(round) %}
-  {% for face in round.faces %}
-  <span class="face{% if round.chosen and loop.index0 != round.faces.index(round.chosen) %} discarded{% elif round.chosen %} chosen{% endif %}">{{ face }}</span>
-  {% endfor %}
-  {% if round.chosen %}<span>→ {{ round.chosen }}</span>{% endif %}
-{% endmacro %}
-
-<div class="result">
-  <span>{{ result.expression }} · {{ modes[result.mode] }}{% if result.repeat_count > 1 %} · {{ rolls(result.repeat_count) }}{% endif %}</span>
-  {% if result.repeat_count == 1 %}
-  <output>{{ result.total }}</output>
-  {% if result.rounds %}
-  {% set round = result.rounds[0] %}
-  <div class="faces single-roll">
-    {{ face_values(round) }}
-    {% if round.modifier %}
-    <span class="roll-modifier" aria-label="{{ t('modifier') }}">{{ '%+d'|format(round.modifier) }}</span>
-    {% endif %}
+<template id="roll-result">
+  <div class="stage" hidden tabindex="0" aria-label="{{ t('stage') }}"></div>
+  <div class="result">
+    <span></span>
+    <output></output>
+    <div class="faces single-roll"></div>
+    <ol class="rounds" tabindex="0" aria-label="{{ t('rounds') }}"></ol>
   </div>
-  {% else %}
-  <span>{{ result.detail }}</span>
-  {% endif %}
-  {% else %}
-  <ol class="rounds" tabindex="0" aria-label="{{ t('rounds') }}">
-    {% for round in result.rounds %}
-    <li>
-      <span>{{ t('round', count=loop.index) }}</span>
-      <div class="faces">
-        {{ face_values(round) }}
-      </div>
-      <span aria-label="{{ t('modifier') }}">{{ '%+d'|format(round.modifier) }}</span>
-      <output>{{ round.total }}</output>
-    </li>
-    {% endfor %}
-  </ol>
-  {% endif %}
-</div>
+</template>
+<template id="roll-round">
+  <li>
+    <span></span>
+    <div class="faces"></div>
+    <span aria-label="{{ t('modifier') }}"></span>
+    <output></output>
+  </li>
+</template>

@@ -28,10 +28,7 @@ def language_context():
     def translate(key, **values):
         return messages[key].format(**values)
 
-    def rolls(count):
-        return translate("roll.one" if count == 1 else "roll.many", count=count)
-
     return dict(language=language, languages=LANGUAGES, detected=detected,
-                preference=preference, messages=messages, t=translate, rolls=rolls,
+                preference=preference, messages=messages, t=translate,
                 modes={mode: messages[f"mode.{mode}"]
                        for mode in ("normal", "advantage", "disadvantage")})

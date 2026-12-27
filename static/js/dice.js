@@ -154,23 +154,21 @@ bonus.addEventListener("blur", () => {
     updateSummary();
   }
 });
-// Use a fresh GET even on validation pages, where reloading would repeat a POST.
 const draftKey = "dice.languageDraft";
 document.getElementById("language").addEventListener("change", event => {
   const language = event.target.value;
   document.cookie = `language=${language}; Path=/; Max-Age=${language ? 31536000 : 0}; SameSite=Lax`;
-  const url = new URL(location.href);
-  if (!tray.querySelector(".result")) url.searchParams.delete("result");
   try {
     sessionStorage.setItem(draftKey, JSON.stringify({
       expression: fields.expression.value, modifier: bonus.value,
       repeat: fields.repeat_count.value, mode: fields.mode.value,
+      showResult: Boolean(tray.querySelector(".result")),
       error: document.querySelector(".error")?.dataset.key,
     }));
   } catch {
     // Language selection still works without tab storage.
   }
-  location.replace(url.href);
+  location.replace(location.pathname);
 });
 
 function restoreDraft() {
@@ -186,40 +184,16 @@ function restoreDraft() {
   bonus.value = draft.modifier;
   fields.repeat_count.value = draft.repeat;
   fields.mode.value = draft.mode;
-  if (draft.error && messages[draft.error]) {
-    const error = document.createElement("p");
-    error.className = "error";
-    error.dataset.key = draft.error;
-    error.setAttribute("role", "alert");
-    error.textContent = translate(draft.error);
-    form.after(error);
-  }
+  if (draft.error && messages[draft.error]) showError(draft.error);
+  return draft;
 }
 
-syncModifier();
-restoreDraft();
-window.addEventListener("pageshow", syncSelection);
-syncSelection();
-
-for (const button of document.querySelectorAll("[data-dice]")) {
+for (const button of choices) {
   button.addEventListener("click", () => {
-    const { dice, modifier, mode } = button.dataset;
-    if (mode === undefined) {
-      setDice(dice);
-    } else {
-      bonus.value = modifier || "0";
-      fields.expression.value = withModifier(dice);
-      fields.mode.value = mode;
-      fields.repeat_count.value = button.dataset.repeatCount;
-      showSelection();
-      fields.expression.focus();
-    }
+    setDice(button.dataset.dice);
     document.querySelector(".error")?.remove();
-
   });
 }
-
-const pendingRoll = "dice.pendingRoll";
 
 const skipKey = "dice.skipAnimation";
 const skip = fields.skip_animation;
@@ -245,15 +219,17 @@ for (const toggle of [skip, settingsSkip]) {
   });
 }
 
-async function playResult() {
+try {
+  settingsSkip.checked = skip.checked = sessionStorage.getItem(skipKey) === "1";
+} catch {
+  // The switches still work for the lifetime of this page.
+}
+
+async function playResult(data) {
   const stage = tray.querySelector(".stage");
+  if (skip.checked || reduceMotion.matches) return;
   try {
-    const pending = sessionStorage.getItem(pendingRoll);
-    sessionStorage.removeItem(pendingRoll);
-    skip.checked = sessionStorage.getItem(skipKey) === "1";
-    if (!pending || !stage || skip.checked || reduceMotion.matches) return;
     stage.classList.add("rolling");
-    const data = JSON.parse(document.getElementById("roll-data").textContent);
     const { play } = await import("./dice-3d.js");
     if (stage.isConnected && !reduceMotion.matches && !skip.checked) {
       stopAnimation = play(stage, data, index => translate("round", {count: index}));
@@ -265,15 +241,182 @@ async function playResult() {
   }
 }
 
-playResult();
 reduceMotion.addEventListener("change", () => {
   if (reduceMotion.matches) stopAnimation?.();
 });
-form.addEventListener("submit", () => {
+
+const historyKey = "dice.history.v1";
+const historyList = document.getElementById("history-list");
+const warning = document.getElementById("history-warning");
+
+function validRoll(item) {
+  return typeof item?.dice === "string" && /^([1-9][0-9]?)?d[0-9]{1,3}$/.test(item.dice) &&
+    ["normal", "advantage", "disadvantage"].includes(item.mode) &&
+    Array.isArray(item.rounds) && item.rounds.length >= 1 && item.rounds.length <= 20 &&
+    item.rounds.every(r => Number.isInteger(r?.modifier) && Number.isInteger(r.total) &&
+      (r.chosen === null || Number.isInteger(r.chosen)) &&
+      Array.isArray(r.faces) && r.faces.length >= 1 && r.faces.length <= 99 && r.faces.every(Number.isInteger));
+}
+
+function readHistory() {
   try {
-    sessionStorage.removeItem(pendingRoll);
-    if (!skip.checked && !reduceMotion.matches) sessionStorage.setItem(pendingRoll, "1");
+    const items = JSON.parse(localStorage.getItem(historyKey) || "[]");
+    return Array.isArray(items) ? items.filter(validRoll).slice(0, 12) : [];
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) warning.hidden = false;
+    return [];
+  }
+}
+
+function labels({ dice, mode, rounds }) {
+  const modifier = rounds[0].modifier;
+  return {
+    expression: dice + (modifier ? signed(modifier) : ""),
+    mode: translate("mode." + mode),
+    rolls: translate(rounds.length === 1 ? "roll.one" : "roll.many", {count: rounds.length}),
+  };
+}
+
+function restoreInputs(item) {
+  bonus.value = signed(item.rounds[0].modifier);
+  fields.expression.value = withModifier(item.dice);
+  fields.mode.value = item.mode;
+  fields.repeat_count.value = item.rounds.length;
+  syncSelection();
+}
+
+function renderHistory(items) {
+  historyList.replaceChildren();
+  document.querySelector("#history span").textContent = items.length;
+  document.getElementById("history-empty").hidden = items.length > 0;
+  for (const item of items) {
+    const row = document.getElementById("history-item").content.cloneNode(true);
+    const text = labels(item);
+    row.querySelector("b").textContent = text.expression;
+    row.querySelector("small").textContent = text.mode;
+    row.querySelector(".times").textContent = text.rolls;
+    const button = row.querySelector("button");
+    button.setAttribute("aria-label", translate("restore", text));
+    button.addEventListener("click", () => {
+      restoreInputs(item);
+      showSelection();
+      document.querySelector(".error")?.remove();
+      fields.expression.focus();
+    });
+    historyList.append(row);
+  }
+}
+
+function saveRoll(item) {
+  const items = [item, ...readHistory()].slice(0, 12);
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(items));
+    warning.hidden = true;
   } catch {
-    // The server-rendered result remains available without storage.
+    warning.hidden = false;
+  }
+  renderHistory(items);
+}
+
+function renderFaces(container, {faces, chosen}) {
+  const picked = faces.indexOf(chosen);
+  faces.forEach((value, index) => {
+    const face = document.createElement("span");
+    face.className = "face";
+    if (chosen !== null) face.classList.add(index === picked ? "chosen" : "discarded");
+    face.textContent = value;
+    container.append(face);
+  });
+  if (chosen !== null) {
+    const arrow = document.createElement("span");
+    arrow.textContent = "→ " + chosen;
+    container.append(arrow);
+  }
+}
+
+function renderResult(item) {
+  stopAnimation?.();
+  const view = document.getElementById("roll-result").content.cloneNode(true);
+  const { expression, mode, rolls } = labels(item);
+  const single = item.rounds.length === 1;
+  view.querySelector(".result > span").textContent = expression + " · " + mode + (single ? "" : " · " + rolls);
+  const list = view.querySelector("ol");
+  const faces = view.querySelector(".single-roll");
+  const total = view.querySelector("output");
+  if (single) {
+    list.remove();
+    const round = item.rounds[0];
+    total.textContent = round.total;
+    renderFaces(faces, round);
+    if (round.modifier) {
+      const modifier = document.createElement("span");
+      modifier.className = "roll-modifier";
+      modifier.setAttribute("aria-label", translate("modifier"));
+      modifier.textContent = signed(round.modifier);
+      faces.append(modifier);
+    }
+  } else {
+    total.remove();
+    faces.remove();
+    item.rounds.forEach((round, index) => {
+      const row = document.getElementById("roll-round").content.cloneNode(true);
+      row.querySelector("span").textContent = translate("round", {count: index + 1});
+      row.querySelector("[aria-label]").textContent = round.modifier ? signed(round.modifier) : "+0";
+      row.querySelector("output").textContent = round.total;
+      renderFaces(row.querySelector(".faces"), round);
+      list.append(row);
+    });
+  }
+  tray.replaceChildren(view);
+}
+
+function showError(key) {
+  const error = document.createElement("p");
+  error.className = "error";
+  error.dataset.key = key;
+  error.setAttribute("role", "alert");
+  error.textContent = translate(key);
+  form.after(error);
+}
+
+const recent = readHistory();
+renderHistory(recent);
+const draft = restoreDraft();
+if (recent.length && (!draft || draft.showResult)) {
+  if (!draft) restoreInputs(recent[0]);
+  renderResult(recent[0]);
+}
+syncSelection();
+
+window.addEventListener("storage", event => {
+  if (event.key !== historyKey && event.key !== null) return;
+  const items = readHistory();
+  renderHistory(items);
+  if (!items.length) {
+    stopAnimation?.();
+    tray.textContent = translate("empty");
+  }
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = form.querySelector(".roll");
+  if (button.disabled) return;
+  button.disabled = true;
+  document.querySelector(".error")?.remove();
+  try {
+    const response = await fetch(form.action, {method: "POST", body: new FormData(form)});
+    const item = await response.json();
+    if (!response.ok || !validRoll(item)) {
+      showError(messages[item.error] ? item.error : "error.request");
+      return;
+    }
+    renderResult(item);
+    saveRoll(item);
+    playResult({sides: Number(item.dice.split("d")[1]), rounds: item.rounds});
+  } catch {
+    showError("error.request");
+  } finally {
+    button.disabled = false;
   }
 });

@@ -38,6 +38,8 @@
   "hint": "Keep high and Keep low require one die",
   "formula": "Dice expression",
   "roll": "Roll",
+  "history.unavailable": "Recent rolls cannot be saved in this browser.",
+  "error.request": "Could not load the roll result. Please try again.",
   "history": "Recent rolls",
   "history.empty": "Your rolls will appear here. Select one to restore its settings.",
   "tools": "Tools",
