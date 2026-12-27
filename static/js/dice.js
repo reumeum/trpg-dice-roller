@@ -247,19 +247,37 @@ try {
   // The switches still work for the lifetime of this page.
 }
 
+function revealRoll(target) {
+  const {top, height} = target.getBoundingClientRect();
+  const visibleHeight = Math.min(height, window.innerHeight);
+  if (top < 0 || top + visibleHeight > window.innerHeight) {
+    window.scrollTo({top: 0, behavior: "instant"});
+  }
+}
+
 async function playResult(data) {
   const stage = tray.querySelector(".stage");
-  if (skip.checked || reduceMotion.matches) return;
+  const firstTotal = tray.querySelector("output");
+  if (skip.checked || reduceMotion.matches) {
+    revealRoll(firstTotal);
+    return;
+  }
   try {
     stage.classList.add("rolling");
     const { play } = await import("./dice-3d.js");
-    if (stage.isConnected && !reduceMotion.matches && !skip.checked) {
+    if (!stage.isConnected) return;
+    if (!reduceMotion.matches && !skip.checked) {
       cancelAnimation = play(stage, data, index => translate("round", {count: index}));
+      revealRoll(stage);
     } else {
       stage.classList.remove("rolling");
+      revealRoll(firstTotal);
     }
   } catch {
-    stage?.remove();
+    if (stage.isConnected) {
+      stage.remove();
+      revealRoll(firstTotal);
+    }
   }
 }
 
