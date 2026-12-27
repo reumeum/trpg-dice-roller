@@ -8,7 +8,7 @@ from i18n import language_context
 
 app = Flask(__name__)
 app.context_processor(language_context)
-APP_VERSION = "0.1.0"
+APP_VERSION = "1.0.0"
 DICE = (4, 6, 8, 10, 12, 20, 100)
 MODES = ("normal", "advantage", "disadvantage")
 MAX_REPEAT = 20
