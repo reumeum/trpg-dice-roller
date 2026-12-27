@@ -15,15 +15,7 @@
 <div class="layout">
 <section aria-label="{{ t('tray') }}">
 <div class="tray" aria-live="polite">
-{% if result %}
-{% if result.rounds %}
-<div class="stage" hidden tabindex="0" aria-label="{{ t('stage') }}"></div>
-<script type="application/json" id="roll-data">{{ {"sides": expression.split('d')[-1]|int, "rounds": result.rounds}|tojson }}</script>
-{% endif %}
-{% include 'components/roll-results.html' %}
-{% else %}
 <span>{{ t('empty') }}</span>
-{% endif %}
 </div>
 <div class="quick" role="group" aria-label="{{ t('choose') }}">
 {% for sides in dice %}
@@ -33,7 +25,7 @@
 </button>
 {% endfor %}
 </div>
-<form class="controls" method="post" action="/">
+<form class="controls" method="post" action="{{ url_for('roll') }}">
 {% macro stepper(key, title, limit, value) %}
 <div class="quantity {{ key }}">
   <label for="{{ key }}">{{ title }}</label>
@@ -52,47 +44,39 @@
 </div>
 {% endmacro %}
 {{ stepper('dice_count', t('count'), 99, 1) }}
-{{ stepper('modifier', t('modifier'), 9999, modifier or '0') }}
-{{ stepper('repeat_count', t('repeat'), 20, repeat_count) }}
+{{ stepper('modifier', t('modifier'), 9999, 0) }}
+{{ stepper('repeat_count', t('repeat'), 20, 1) }}
 <fieldset>
   <legend>{{ t('mode') }} <small id="mode-hint" hidden>{{ t('hint') }}</small></legend>
   <div class="modes">
   {% for value, label in modes.items() %}
-    <label><input type="radio" name="mode" value="{{ value }}"{% if value == mode %} checked{% endif %} required><span>{{ label }}</span></label>
+    <label><input type="radio" name="mode" value="{{ value }}"{% if value == 'normal' %} checked{% endif %} required><span>{{ label }}</span></label>
   {% endfor %}
   </div>
 </fieldset>
-<label class="formula">{{ t('formula') }}<input name="expression" value="{{ expression }}" placeholder="2d6+3" maxlength="24" required></label>
+<label class="formula">{{ t('formula') }}<input name="expression" value="d20" placeholder="2d6+3" maxlength="24" required></label>
 <div class="roll-options">
 <div class="summary" aria-live="polite" hidden><strong></strong><span></span></div>
 <label class="skip"><input type="checkbox" role="switch" name="skip_animation">{{ t('skip') }}</label>
 </div>
 <button type="submit" class="roll">{{ t('roll') }}</button>
 </form>
-{% if error %}<p class="error" data-key="{{ error }}" role="alert">{{ t(error) }}</p>{% endif %}
 </section>
 <section aria-labelledby="history">
 <h2 id="history">
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>
-  {{ t('history') }} <span>{{ history|length }}</span>
+  {{ t('history') }} <span>0</span>
 </h2>
-{% if history %}
-<ul>
-{% for item in history %}
-<li>
-{% set dice_input, adjustment = item.expression | split_expression %}
-<button type="button" data-dice="{{ dice_input }}" data-modifier="{{ adjustment }}" data-mode="{{ item.mode }}"
-        data-repeat-count="{{ item.repeat_count }}"
-        aria-label="{{ t('restore', expression=item.expression, mode=modes[item.mode], rolls=rolls(item.repeat_count)) }}">
-  <span><b>{{ item.expression }}</b><small>{{ modes[item.mode] }}</small></span>
-  <span class="times">{{ rolls(item.repeat_count) }}</span>
-</button>
-</li>
-{% endfor %}
-</ul>
-{% else %}
-<p>{{ t('history.empty') }}</p>
-{% endif %}
+<ul id="history-list"></ul>
+<p id="history-empty">{{ t('history.empty') }}</p>
+<p id="history-warning" role="status" hidden>{{ t('history.unavailable') }}</p>
+<template id="history-item">
+  <li><button type="button">
+    <span><b></b><small></small></span>
+    <span class="times"></span>
+  </button></li>
+</template>
+{% include 'components/roll-results.html' %}
 </section>
 </div>
 </main>
