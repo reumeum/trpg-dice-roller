@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from string import Formatter
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
@@ -7,6 +8,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 from app import app
+from i18n import MESSAGES
 
 
 class DiceTrayTests(unittest.TestCase):
@@ -17,6 +19,7 @@ class DiceTrayTests(unittest.TestCase):
         self.addCleanup(instance.stop)
         self.db_path = Path(directory) / "rolls.sqlite3"
         self.client = app.test_client()
+        self.client.environ_base["HTTP_ACCEPT_LANGUAGE"] = "ko-KR"
 
     def enter_directory(self):
         directory = TemporaryDirectory()
@@ -204,3 +207,66 @@ class DiceTrayTests(unittest.TestCase):
                                             follow_redirects=True)
                 self.assertIn(f"<output>{expected}</output>", response.get_data(as_text=True))
         self.assertEqual(self.client.post("/", data={"expression": "d6+2", "modifier": "-1"}).status_code, 400)
+
+    def test_browser_language(self):
+        for header, expected in [
+            (None, "en"), ("ja-JP", "en"), ("ko-KR", "ko"), ("en-GB", "en"),
+            ("ja-JP,ko;q=0.9,en;q=0.8", "ko"), ("ko-KR,en;q=0.5", "ko"),
+            ("ko;q=0.2,en-US;q=0.9", "en"), ("ko;q=0", "en"),
+        ]:
+            with self.subTest(header=header):
+                client = app.test_client()
+                headers = {"Accept-Language": header} if header else {}
+                response = client.get("/", headers=headers)
+                self.assertIn(f'<html lang="{expected}">', response.get_data(as_text=True))
+                self.assertNotIn("Set-Cookie", response.headers)
+
+    def test_language_preference(self):
+        self.client.set_cookie("language", "en")
+        for _ in range(2):
+            html = self.client.get("/").get_data(as_text=True)
+            self.assertIn('<html lang="en">', html)
+            self.assertIn('value="en" selected', html)
+            self.assertIn("Automatic (한국어)", html)
+        self.client.set_cookie("language", "invalid")
+        self.assertIn('<html lang="ko">', self.client.get("/").get_data(as_text=True))
+        self.client.delete_cookie("language")
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('<option value="" selected>자동 감지 (한국어)', html)
+
+    def test_translation_keys_and_fallback(self):
+        def fields(message):
+            return sorted(name for _, name, _, _ in Formatter().parse(message) if name)
+
+        english = MESSAGES["en"]
+        korean = MESSAGES["ko"]
+        self.assertEqual(english.keys(), korean.keys())
+        for key in english:
+            self.assertEqual(fields(english[key]), fields(korean[key]), key)
+        with patch.dict(korean):
+            del korean["title"]
+            html = self.client.get("/").get_data(as_text=True)
+            self.assertIn("<title>Dice Tray</title>", html)
+            self.assertIn('<html lang="ko">', html)
+
+    def test_english_results_history_and_errors(self):
+        self.client.set_cookie("language", "en")
+        error = self.client.post("/", data={"expression": "d7"})
+        self.assertEqual(error.status_code, 400)
+        self.assertIn('role="alert">Choose d4', error.get_data(as_text=True))
+        self.client.post("/", data={"expression": "d6"})
+        with patch("app.random.randint", return_value=4):
+            result = self.client.post("/", data={
+                "expression": "d20+3", "mode": "advantage", "repeat_count": 2,
+            })
+        url = result.headers["Location"]
+        html = self.client.get(url).get_data(as_text=True)
+        self.assertIn("d20+3 · Keep high · 2 rolls", html)
+        self.assertIn('<span class="times">1 roll</span>', html)
+        self.assertIn("<span>Round 2</span>", html)
+        self.assertEqual(html.count("<output>7</output>"), 2)
+        self.client.delete_cookie("language")
+        html = self.client.get(url).get_data(as_text=True)
+        self.assertIn("d20+3 · 큰 값 · 2회", html)
+        self.assertEqual(html.count("<output>7</output>"), 2)
+        self.assertIn("최근 굴림 <span>2</span>", html)

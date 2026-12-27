@@ -268,7 +268,7 @@ function drawFaces(ctx, die, rotate, label, scale) {
   }
 }
 
-export function play(stage, {sides, rounds}) {
+export function play(stage, {sides, rounds}, roundLabel) {
   const die = model(sides === 100 ? 10 : sides);
   const renderers = new Map();
   const visible = new Set();
@@ -339,7 +339,7 @@ export function play(stage, {sides, rounds}) {
     row.className = "models";
     if (rounds.length > 1) {
       const heading = document.createElement("strong");
-      heading.textContent = (index + 1) + "회";
+      heading.textContent = roundLabel(index + 1);
       row.append(heading);
     }
     const chosen = round.faces.indexOf(round.chosen);

@@ -202,3 +202,10 @@ legend { padding: 0; margin-bottom: .4rem; }
 @media (max-width: 390px) {
   .modifier button { flex-basis: 30px; }
 }
+
+.language { display: grid; gap: .5rem; margin-top: 1rem; }
+.language select { width: 100%; border-radius: 6px; }
+@media (max-width: 390px) {
+  nav button svg { display: none; }
+  .modes label { font-size: .8rem; }
+}

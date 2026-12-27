@@ -6,7 +6,7 @@
 {% endmacro %}
 
 <div class="result">
-  <span>{{ result.expression }} · {{ modes[result.mode] }}{% if result.repeat_count > 1 %} · {{ result.repeat_count }}회{% endif %}</span>
+  <span>{{ result.expression }} · {{ modes[result.mode] }}{% if result.repeat_count > 1 %} · {{ rolls(result.repeat_count) }}{% endif %}</span>
   {% if result.repeat_count == 1 %}
   <output>{{ result.total }}</output>
   {% if result.rounds %}
@@ -14,21 +14,21 @@
   <div class="faces single-roll">
     {{ face_values(round) }}
     {% if round.modifier %}
-    <span class="roll-modifier" aria-label="보정치">{{ '%+d'|format(round.modifier) }}</span>
+    <span class="roll-modifier" aria-label="{{ t('modifier') }}">{{ '%+d'|format(round.modifier) }}</span>
     {% endif %}
   </div>
   {% else %}
   <span>{{ result.detail }}</span>
   {% endif %}
   {% else %}
-  <ol class="rounds" tabindex="0" aria-label="회차별 결과">
+  <ol class="rounds" tabindex="0" aria-label="{{ t('rounds') }}">
     {% for round in result.rounds %}
     <li>
-      <span>{{ loop.index }}회</span>
+      <span>{{ t('round', count=loop.index) }}</span>
       <div class="faces">
         {{ face_values(round) }}
       </div>
-      <span aria-label="보정치">{{ '%+d'|format(round.modifier) }}</span>
+      <span aria-label="{{ t('modifier') }}">{{ '%+d'|format(round.modifier) }}</span>
       <output>{{ round.total }}</output>
     </li>
     {% endfor %}

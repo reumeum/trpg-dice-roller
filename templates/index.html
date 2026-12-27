@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko">
+<html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>다이스 트레이</title>
+<title>{{ t('title') }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dice.css') }}">
 </head>
@@ -12,19 +12,19 @@
 {% include 'components/header.html' %}
 <main>
 <div class="layout">
-<section aria-label="주사위 굴리기">
+<section aria-label="{{ t('tray') }}">
 <div class="tray" aria-live="polite">
 {% if result %}
 {% if result.rounds %}
-<div class="stage" hidden tabindex="0" aria-label="회차별 3D 주사위"></div>
+<div class="stage" hidden tabindex="0" aria-label="{{ t('stage') }}"></div>
 <script type="application/json" id="roll-data">{{ {"sides": expression.split('d')[-1]|int, "rounds": result.rounds}|tojson }}</script>
 {% endif %}
 {% include 'components/roll-results.html' %}
 {% else %}
-<span>주사위를 골라 굴려보세요.</span>
+<span>{{ t('empty') }}</span>
 {% endif %}
 </div>
-<div class="quick" role="group" aria-label="주사위 선택">
+<div class="quick" role="group" aria-label="{{ t('choose') }}">
 {% for sides in dice %}
 <button type="button" data-dice="d{{ sides }}">
   <svg aria-hidden="true"><use href="#d{{ sides }}"/></svg>
@@ -37,8 +37,8 @@
 <div class="quantity {{ key }}">
   <label for="{{ key }}">{{ title }}</label>
   {% set reset = 0 if key == 'modifier' else 1 %}
-  <div class="stepper" data-reset="{{ reset }}" title="숫자를 더블클릭하면 기본값({{ reset }})으로 돌아갑니다">
-    <button type="button" aria-label="{{ title }} 줄이기" data-step="-1">−</button>
+  <div class="stepper" data-reset="{{ reset }}" title="{{ t('reset', value=reset) }}">
+    <button type="button" aria-label="{{ t('decrease', title=title) }}" data-step="-1">−</button>
     {% if key == 'modifier' %}
     <input type="text" id="modifier" name="modifier" value="{{ value }}" maxlength="5"
            pattern="[+\-]?[0-9]{1,4}" inputmode="numeric">
@@ -46,34 +46,34 @@
     <input type="number" inputmode="numeric" id="{{ key }}" {% if key == 'repeat_count' %}name="repeat_count"{% endif %}
            min="1" max="{{ limit }}" value="{{ value }}" required>
     {% endif %}
-    <button type="button" aria-label="{{ title }} 늘리기" data-step="1">+</button>
+    <button type="button" aria-label="{{ t('increase', title=title) }}" data-step="1">+</button>
   </div>
 </div>
 {% endmacro %}
-{{ stepper('dice_count', '주사위 개수', 99, 1) }}
-{{ stepper('modifier', '보정치', 9999, modifier or '0') }}
-{{ stepper('repeat_count', '반복 횟수', 20, repeat_count) }}
+{{ stepper('dice_count', t('count'), 99, 1) }}
+{{ stepper('modifier', t('modifier'), 9999, modifier or '0') }}
+{{ stepper('repeat_count', t('repeat'), 20, repeat_count) }}
 <fieldset>
-  <legend>굴림 방식 <small id="mode-hint" hidden>큰 값·작은 값은 주사위 1개만 가능</small></legend>
+  <legend>{{ t('mode') }} <small id="mode-hint" hidden>{{ t('hint') }}</small></legend>
   <div class="modes">
   {% for value, label in modes.items() %}
     <label><input type="radio" name="mode" value="{{ value }}"{% if value == mode %} checked{% endif %} required><span>{{ label }}</span></label>
   {% endfor %}
   </div>
 </fieldset>
-<label class="formula">수식 직접 입력<input name="expression" value="{{ expression }}" placeholder="2d6+3" maxlength="24" required></label>
+<label class="formula">{{ t('formula') }}<input name="expression" value="{{ expression }}" placeholder="2d6+3" maxlength="24" required></label>
 <div class="roll-options">
 <div class="summary" aria-live="polite" hidden><strong></strong><span></span></div>
-<label class="skip"><input type="checkbox" role="switch" name="skip_animation">주사위 애니메이션 생략</label>
+<label class="skip"><input type="checkbox" role="switch" name="skip_animation">{{ t('skip') }}</label>
 </div>
-<button type="submit" class="roll">굴리기</button>
+<button type="submit" class="roll">{{ t('roll') }}</button>
 </form>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if error %}<p class="error" data-key="{{ error }}" role="alert">{{ t(error) }}</p>{% endif %}
 </section>
 <section aria-labelledby="history">
 <h2 id="history">
   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>
-  최근 굴림 <span>{{ history|length }}</span>
+  {{ t('history') }} <span>{{ history|length }}</span>
 </h2>
 {% if history %}
 <ul>
@@ -82,19 +82,20 @@
 {% set dice_input, adjustment = item.expression | split_expression %}
 <button type="button" data-dice="{{ dice_input }}" data-modifier="{{ adjustment }}" data-mode="{{ item.mode }}"
         data-repeat-count="{{ item.repeat_count }}"
-        aria-label="{{ item.expression }} {{ modes[item.mode] }} {{ item.repeat_count }}회 불러오기">
+        aria-label="{{ t('restore', expression=item.expression, mode=modes[item.mode], rolls=rolls(item.repeat_count)) }}">
   <span><b>{{ item.expression }}</b><small>{{ modes[item.mode] }}</small></span>
-  <span class="times">{{ item.repeat_count }}회</span>
+  <span class="times">{{ rolls(item.repeat_count) }}</span>
 </button>
 </li>
 {% endfor %}
 </ul>
 {% else %}
-<p>주사위를 굴리면 여기에 기록이 쌓여요. 기록을 선택해 같은 조건으로 다시 굴릴 수 있어요.</p>
+<p>{{ t('history.empty') }}</p>
 {% endif %}
 </section>
 </div>
 </main>
+<script type="application/json" id="messages">{{ messages|tojson }}</script>
 <script src="{{ url_for('static', filename='js/dice.js') }}"></script>
 </body>
 </html>
