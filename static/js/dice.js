@@ -360,7 +360,7 @@ function saveRoll(item) {
   renderHistory(items);
 }
 
-function renderFaces(container, {faces, chosen}) {
+function renderFaces(container, {faces, chosen, modifier}) {
   const picked = faces.indexOf(chosen);
   faces.forEach((value, index) => {
     const face = document.createElement("span");
@@ -373,6 +373,13 @@ function renderFaces(container, {faces, chosen}) {
     const arrow = document.createElement("span");
     arrow.textContent = "→ " + chosen;
     container.append(arrow);
+  }
+  if (modifier) {
+    const adjustment = document.createElement("span");
+    adjustment.className = "roll-modifier";
+    adjustment.setAttribute("aria-label", translate("modifier"));
+    adjustment.textContent = signed(modifier);
+    container.append(adjustment);
   }
 }
 
@@ -390,20 +397,12 @@ function renderResult(item) {
     const round = item.rounds[0];
     total.textContent = round.total;
     renderFaces(faces, round);
-    if (round.modifier) {
-      const modifier = document.createElement("span");
-      modifier.className = "roll-modifier";
-      modifier.setAttribute("aria-label", translate("modifier"));
-      modifier.textContent = signed(round.modifier);
-      faces.append(modifier);
-    }
   } else {
     total.remove();
     faces.remove();
     item.rounds.forEach((round, index) => {
       const row = roundTemplate.content.cloneNode(true);
       row.querySelector("span").textContent = translate("round", {count: index + 1});
-      row.querySelector("[aria-label]").textContent = round.modifier ? signed(round.modifier) : "+0";
       row.querySelector("output").textContent = round.total;
       renderFaces(row.querySelector(".faces"), round);
       list.append(row);

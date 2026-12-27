@@ -67,7 +67,7 @@
 }
 .rounds li {
   display: grid;
-  grid-template-columns: minmax(var(--round-width, 2.5rem), max-content) minmax(0, 1fr) 3.5rem 4rem;
+  grid-template-columns: minmax(var(--round-width, 2.5rem), max-content) minmax(0, 1fr) 4rem;
   border-color: var(--divider);
 }
 .rounds:lang(en) { --round-width: 5.5rem; }
@@ -85,8 +85,7 @@
 }
 .tray:not(:has(.rolling)) .chosen { border-color: var(--accent); }
 @media (max-width: 760px) {
-  .rounds li { grid-template-columns: max-content minmax(0, 1fr) max-content max-content; }
-  .rounds li > span:nth-child(3) { text-align: right; }
+  .rounds li { grid-template-columns: max-content minmax(0, 1fr) max-content; }
 }
 
 .tray {
