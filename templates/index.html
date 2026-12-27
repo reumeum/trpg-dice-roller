@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다이스 트레이</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 3rem 1rem; background: #101714; color: #eee9da; font: 1rem system-ui, sans-serif; color-scheme: dark; }
+main { max-width: 65rem; margin: auto; }
+h1 { font-family: Georgia, serif; font-size: clamp(2rem, 6vw, 4rem); margin: 0 0 1.5rem; color: #f3d797; }
+h2 { margin-top: 0; font-size: 1rem; }
+.layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
+section { background: #1a2420; border: 1px solid #425448; border-radius: 1.2rem; padding: 1.25rem; min-width: 0; }
+.tray { min-height: 13rem; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at top, #315747, #162d24); border: 1px solid #597461; border-radius: .85rem; padding: 1rem; overflow-wrap: anywhere; }
+output { display: block; font: 4.5rem Georgia, serif; color: #f3d797; }
+.quick, .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; align-items: end; }
+label { display: grid; gap: .4rem; flex: 1 1 8rem; min-width: 0; }
+input, button, select { font: inherit; color: inherit; background: #26362e; border: 1px solid #5c7163; border-radius: .5rem; padding: .6rem .75rem; min-width: 0; }
+button { cursor: pointer; }
+button:hover { border-color: #f3d797; }
+.roll { background: #f3d797; color: #22251e; font-weight: bold; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid #425448; padding: .5rem 0; }
+.error { color: #ffb8a8; }
+@media (max-width: 640px) { body { padding-top: 1.25rem; } .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>다이스 트레이</h1>
+<div class="layout">
+<section aria-label="주사위 굴리기">
+<div class="tray" aria-live="polite">
+{% if result %}
+<span>{{ result.expression }} · {{ modes[result.mode] }}</span>
+<output>{{ result.total }}</output>
+<span>{{ result.detail }}</span>
+{% else %}
+<span>주사위를 골라 굴려보세요.</span>
+{% endif %}
+</div>
+<form class="quick" method="post" aria-label="주사위 선택">
+{% for sides in dice %}
+<button name="die" value="d{{ sides }}">d{{ sides }}</button>
+{% endfor %}
+</form>
+<form class="controls" method="post">
+<label>굴림 수식<input name="expression" value="{{ expression }}" placeholder="2d6+3" maxlength="24" required></label>
+<label>방식<select name="mode">
+{% for value, label in modes.items() %}
+<option value="{{ value }}"{% if value == mode %} selected{% endif %}>{{ label }}</option>
+{% endfor %}
+</select></label>
+<button class="roll">굴리기</button>
+</form>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+</section>
+<section aria-labelledby="history">
+<h2 id="history">최근 굴림</h2>
+{% if history %}
+<ul>
+{% for item in history %}
+<li>
+<form method="post">
+<input type="hidden" name="expression" value="{{ item.expression }}">
+<input type="hidden" name="mode" value="{{ item.mode }}">
+<button aria-label="{{ item.expression }} {{ modes[item.mode] }} 다시 굴리기">{{ item.expression }} · {{ modes[item.mode] }}</button>
+</form>
+<strong>{{ item.total }}</strong>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p>굴림 기록이 여기에 쌓여요.</p>
+{% endif %}
+</section>
+</div>
+</main>
+</body>
+</html>
