@@ -5,42 +5,50 @@ function translate(key, values = {}) {
 
 const form = document.querySelector(".controls");
 const fields = form.elements;
-const choices = document.querySelectorAll(".quick button");
+const choices = new Map(
+  Array.from(document.querySelectorAll(".quick button"), button => [button.dataset.dice, button])
+);
 
 const tray = document.querySelector(".tray");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const count = fields.dice_count;
 const bonus = fields.modifier;
+const modifierLimit = Number(bonus.dataset.limit);
+const summary = form.querySelector(".summary");
+const modeHint = document.getElementById("mode-hint");
+const steppers = [count, fields.repeat_count].map(input => ({
+  input, minus: input.previousElementSibling, plus: input.nextElementSibling,
+}));
 
 function signed(value) {
   return value > 0 ? "+" + value : String(value);
 }
-const summary = form.querySelector(".summary");
+
+function rollLabel(count) {
+  return translate(count === 1 ? "roll.one" : "roll.many", {count});
+}
 
 function parseDice() {
   const match = fields.expression.value.trim().match(/^([1-9][0-9]?)?d([0-9]{1,3})([+-][0-9]*)?$/i);
   return match && { count: Number(match[1] || 1), sides: Number(match[2]), modifier: match[3] || "" };
 }
 
-function syncSelection() {
-  const dice = parseDice();
-  let active;
-  for (const choice of choices) {
-    const selected = Boolean(dice && choice.dataset.dice === "d" + dice.sides);
-    if (selected) active = choice;
-    choice.setAttribute("aria-pressed", String(selected));
+function selectedChoice(dice) {
+  return dice && choices.get("d" + dice.sides);
+}
+
+function syncSelection(dice = parseDice()) {
+  const active = selectedChoice(dice);
+  for (const choice of choices.values()) {
+    choice.setAttribute("aria-pressed", String(choice === active));
   }
   if (dice && count.valueAsNumber !== dice.count) count.value = dice.count;
-  updateSummary();
+  updateSummary(dice, active);
   return active;
 }
 
-const modeHint = document.getElementById("mode-hint");
-
-function syncModes(dice) {
-  const allowed = dice?.count === 1 && count.valueAsNumber === 1 &&
-    document.querySelector('.quick [aria-pressed="true"]') !== null;
+function syncModes(allowed) {
   if (!allowed) fields.mode.value = "normal";
   for (const radio of fields.mode) {
     if (radio.value !== "normal") radio.disabled = !allowed;
@@ -48,32 +56,28 @@ function syncModes(dice) {
   modeHint.hidden = allowed;
 }
 
-function updateSummary() {
-  for (const input of [count, fields.repeat_count]) {
-    const [minus, plus] = input.parentElement.querySelectorAll("button");
+function updateSummary(dice = parseDice(), active = selectedChoice(dice)) {
+  for (const {input, minus, plus} of steppers) {
     minus.disabled = input.valueAsNumber <= Number(input.min);
     plus.disabled = input.valueAsNumber >= Number(input.max);
   }
-  const dice = parseDice();
-  syncModes(dice);
-  const adjustment = fields.modifier.value.trim();
+  syncModes(Boolean(active) && dice.count === 1 && count.valueAsNumber === 1);
+  const adjustment = bonus.value.trim();
   const value = Number(adjustment);
   bonus.classList.toggle("positive", value > 0);
   bonus.classList.toggle("negative", value < 0);
-  bonus.previousElementSibling.disabled = value <= -9999;
-  bonus.nextElementSibling.disabled = value >= 9999;
+  bonus.previousElementSibling.disabled = value <= -modifierLimit;
+  bonus.nextElementSibling.disabled = value >= modifierLimit;
   const repeat = fields.repeat_count.valueAsNumber;
   const mode = fields.mode.value;
-  const valid = dice && document.querySelector('.quick [aria-pressed="true"]') &&
+  const valid = active &&
     count.validity.valid && fields.repeat_count.validity.valid &&
     (!adjustment || /^[+-]?[0-9]{1,4}$/.test(adjustment));
   summary.hidden = !valid;
   if (!valid) return;
 
-  const modifier = Number(adjustment);
-  const suffix = modifier > 0 ? "+" + modifier : modifier || "";
-  const rolls = translate(repeat === 1 ? "roll.one" : "roll.many", {count: repeat});
-  summary.querySelector("strong").textContent = `${dice.count}d${dice.sides}${suffix} × ${rolls}`;
+  const suffix = value ? signed(value) : "";
+  summary.querySelector("strong").textContent = `${dice.count}d${dice.sides}${suffix} × ${rollLabel(repeat)}`;
   const description = summary.querySelector("span");
   description.hidden = mode === "normal";
   if (!description.hidden) {
@@ -82,7 +86,7 @@ function updateSummary() {
 }
 
 function withModifier(base) {
-  const value = fields.modifier.value.trim();
+  const value = bonus.value.trim();
   if (!/^[+-]?[0-9]*$/.test(value) || Number(value) === 0) return base;
   return base + (/^[0-9]/.test(value) ? "+" : "") + value;
 }
@@ -106,23 +110,16 @@ for (const button of form.querySelectorAll("[data-step]")) {
     const input = button.parentElement.querySelector("input");
     if (input === bonus) {
       const next = (Number(bonus.value) || 0) + Number(button.dataset.step);
-      bonus.value = signed(Math.max(-9999, Math.min(9999, next)));
+      bonus.value = signed(Math.max(-modifierLimit, Math.min(modifierLimit, next)));
     } else if (button.dataset.step === "1") input.stepUp();
     else input.stepDown();
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
 
-count.addEventListener("input", () => {
-  const dice = parseDice();
-  if (count.validity.valid && dice) setDice("d" + dice.sides);
-  else updateSummary();
-});
-form.addEventListener("input", updateSummary);
-
-function showSelection() {
-  const choice = syncSelection();
-  stopAnimation?.();
+function showSelection(dice = parseDice()) {
+  const choice = syncSelection(dice);
+  stopAnimation();
   if (!choice) {
     tray.textContent = translate("empty");
     return;
@@ -133,24 +130,32 @@ function showSelection() {
   tray.replaceChildren(preview, choice.dataset.dice);
 }
 
-fields.expression.addEventListener("input", () => {
-  const dice = parseDice();
-  if (dice) bonus.value = dice.modifier || "0";
-  showSelection();
-});
-
-function syncModifier() {
-  if (!parseDice()) return;
+function syncModifier(dice) {
+  if (!dice) return;
   const base = fields.expression.value.trim().replace(/[+-][0-9]*$/, "");
   fields.expression.value = withModifier(base);
 }
 
-bonus.addEventListener("input", syncModifier);
+form.addEventListener("input", ({target}) => {
+  const dice = parseDice();
+  if (target === fields.expression) {
+    if (dice) bonus.value = dice.modifier || "0";
+    showSelection(dice);
+    return;
+  }
+  if (target === count && count.validity.valid && dice) {
+    setDice("d" + dice.sides);
+    return;
+  }
+  if (target === bonus) syncModifier(dice);
+  updateSummary(dice);
+});
+
 bonus.addEventListener("focus", () => bonus.select());
 bonus.addEventListener("blur", () => {
   if (bonus.validity.valid) {
     bonus.value = signed(Number(bonus.value));
-    syncModifier();
+    syncModifier(parseDice());
     updateSummary();
   }
 });
@@ -188,7 +193,7 @@ function restoreDraft() {
   return draft;
 }
 
-for (const button of choices) {
+for (const button of choices.values()) {
   button.addEventListener("click", () => {
     setDice(button.dataset.dice);
     document.querySelector(".error")?.remove();
@@ -198,11 +203,15 @@ for (const button of choices) {
 const skipKey = "dice.skipAnimation";
 const skip = fields.skip_animation;
 const settingsSkip = document.getElementById("settings-skip");
-let stopAnimation;
+let cancelAnimation;
+
+function stopAnimation() {
+  cancelAnimation?.();
+  cancelAnimation = undefined;
+}
 
 for (const button of document.querySelectorAll("nav [aria-controls]")) {
   button.addEventListener("click", () => {
-    settingsSkip.checked = skip.checked;
     document.getElementById(button.getAttribute("aria-controls")).showModal();
   });
 }
@@ -210,7 +219,7 @@ for (const button of document.querySelectorAll("nav [aria-controls]")) {
 for (const toggle of [skip, settingsSkip]) {
   toggle.addEventListener("change", () => {
     skip.checked = settingsSkip.checked = toggle.checked;
-    if (skip.checked) stopAnimation?.();
+    if (skip.checked) stopAnimation();
     try {
       sessionStorage.setItem(skipKey, skip.checked ? "1" : "0");
     } catch {
@@ -232,7 +241,7 @@ async function playResult(data) {
     stage.classList.add("rolling");
     const { play } = await import("./dice-3d.js");
     if (stage.isConnected && !reduceMotion.matches && !skip.checked) {
-      stopAnimation = play(stage, data, index => translate("round", {count: index}));
+      cancelAnimation = play(stage, data, index => translate("round", {count: index}));
     } else {
       stage.classList.remove("rolling");
     }
@@ -242,9 +251,12 @@ async function playResult(data) {
 }
 
 reduceMotion.addEventListener("change", () => {
-  if (reduceMotion.matches) stopAnimation?.();
+  if (reduceMotion.matches) stopAnimation();
 });
 
+const historyLimit = 12;
+const historyTemplate = document.getElementById("history-item");
+const roundTemplate = document.getElementById("roll-round");
 const historyKey = "dice.history.v1";
 const historyList = document.getElementById("history-list");
 const warning = document.getElementById("history-warning");
@@ -261,7 +273,7 @@ function validRoll(item) {
 function readHistory() {
   try {
     const items = JSON.parse(localStorage.getItem(historyKey) || "[]");
-    return Array.isArray(items) ? items.filter(validRoll).slice(0, 12) : [];
+    return Array.isArray(items) ? items.filter(validRoll).slice(0, historyLimit) : [];
   } catch (error) {
     if (!(error instanceof SyntaxError)) warning.hidden = false;
     return [];
@@ -273,7 +285,7 @@ function labels({ dice, mode, rounds }) {
   return {
     expression: dice + (modifier ? signed(modifier) : ""),
     mode: translate("mode." + mode),
-    rolls: translate(rounds.length === 1 ? "roll.one" : "roll.many", {count: rounds.length}),
+    rolls: rollLabel(rounds.length),
   };
 }
 
@@ -282,7 +294,6 @@ function restoreInputs(item) {
   fields.expression.value = withModifier(item.dice);
   fields.mode.value = item.mode;
   fields.repeat_count.value = item.rounds.length;
-  syncSelection();
 }
 
 function renderHistory(items) {
@@ -290,7 +301,7 @@ function renderHistory(items) {
   document.querySelector("#history span").textContent = items.length;
   document.getElementById("history-empty").hidden = items.length > 0;
   for (const item of items) {
-    const row = document.getElementById("history-item").content.cloneNode(true);
+    const row = historyTemplate.content.cloneNode(true);
     const text = labels(item);
     row.querySelector("b").textContent = text.expression;
     row.querySelector("small").textContent = text.mode;
@@ -308,7 +319,7 @@ function renderHistory(items) {
 }
 
 function saveRoll(item) {
-  const items = [item, ...readHistory()].slice(0, 12);
+  const items = [item, ...readHistory()].slice(0, historyLimit);
   try {
     localStorage.setItem(historyKey, JSON.stringify(items));
     warning.hidden = true;
@@ -323,7 +334,7 @@ function renderFaces(container, {faces, chosen}) {
   faces.forEach((value, index) => {
     const face = document.createElement("span");
     face.className = "face";
-    if (chosen !== null) face.classList.add(index === picked ? "chosen" : "discarded");
+    if (index === picked) face.classList.add("chosen");
     face.textContent = value;
     container.append(face);
   });
@@ -335,7 +346,7 @@ function renderFaces(container, {faces, chosen}) {
 }
 
 function renderResult(item) {
-  stopAnimation?.();
+  stopAnimation();
   const view = document.getElementById("roll-result").content.cloneNode(true);
   const { expression, mode, rolls } = labels(item);
   const single = item.rounds.length === 1;
@@ -359,7 +370,7 @@ function renderResult(item) {
     total.remove();
     faces.remove();
     item.rounds.forEach((round, index) => {
-      const row = document.getElementById("roll-round").content.cloneNode(true);
+      const row = roundTemplate.content.cloneNode(true);
       row.querySelector("span").textContent = translate("round", {count: index + 1});
       row.querySelector("[aria-label]").textContent = round.modifier ? signed(round.modifier) : "+0";
       row.querySelector("output").textContent = round.total;
@@ -379,21 +390,25 @@ function showError(key) {
   form.after(error);
 }
 
-const recent = readHistory();
-renderHistory(recent);
-const draft = restoreDraft();
-if (recent.length && (!draft || draft.showResult)) {
-  if (!draft) restoreInputs(recent[0]);
-  renderResult(recent[0]);
+function initialize() {
+  const recent = readHistory();
+  renderHistory(recent);
+  const draft = restoreDraft();
+  if (recent.length && (!draft || draft.showResult)) {
+    if (!draft) restoreInputs(recent[0]);
+    renderResult(recent[0]);
+  }
+  syncSelection();
 }
-syncSelection();
+
+initialize();
 
 window.addEventListener("storage", event => {
   if (event.key !== historyKey && event.key !== null) return;
   const items = readHistory();
   renderHistory(items);
   if (!items.length) {
-    stopAnimation?.();
+    stopAnimation();
     tray.textContent = translate("empty");
   }
 });

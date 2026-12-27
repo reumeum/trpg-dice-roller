@@ -15,6 +15,8 @@
 }
 
 :root {
+  --radius: 6px;
+  --divider: #ffffff18;
   --font-ui: "Pretendard Variable", system-ui, sans-serif;
   --copper: #ffc69f;
   --rose: #e7c7cf;
@@ -74,12 +76,12 @@ dialog { width: min(26rem, 100% - 2rem); background: #211d26; color: var(--text)
 dialog::backdrop { background: #08060bb3; }
 dialog p, section > p { color: var(--muted); line-height: 1.65; font-size: .92rem; }
 dialog form { text-align: right; }
-dialog button { border-radius: 6px; }
+dialog button { border-radius: var(--radius); }
 dialog .skip { margin-top: 1.5rem; }
 .tray { min-height: 13rem; display: grid; place-content: center; text-align: center; padding: 1rem; overflow-wrap: anywhere; }
 output { display: block; font: 500 3.5rem/1.1 var(--font-ui); margin-block: .45rem; color: var(--text); }
 .quick { gap: .625rem; margin-top: 1.25rem; }
-.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem 1rem; margin-top: 1.375rem; align-items: end; }
+.controls { color: #c6beca; font-size: .875rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem 1rem; margin-top: 1.375rem; align-items: end; }
 label { display: grid; gap: .4rem; min-width: 0; }
 input, button, select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); padding: .6rem .75rem; min-width: 0; }
 button, input { border-radius: 0; }
@@ -96,7 +98,7 @@ button:enabled:hover { border-color: #ebcea55c; }
   border-color: transparent;
   color: #fff1d9;
   min-height: 50px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-weight: 550;
   font-size: 1rem;
 }
@@ -137,27 +139,27 @@ li:last-child { border-bottom: 0; }
 }
 .times { font-size: .8125rem; color: var(--muted); }
 
-.controls { color: #c6beca; font-size: .875rem; }
 .controls input { color: var(--text); font-size: 1rem; }
 .stepper, .modes, .formula input {
   background: #0e0c1277;
   border: 1px solid #ffffff20;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .stepper button, .stepper input {
+  height: 44px;
+  padding: 0;
   background: transparent;
   border: 0;
 }
 .stepper button:enabled:hover, .modes label:hover input:enabled + span { background-color: #ffffff0a; }
-.stepper input, .stepper button { height: 44px; }
 .formula input { height: 46px; }
 .modes { padding: 3px; }
 .quantity { display: grid; gap: .4rem; }
 .stepper, .modes { display: flex; }
-.stepper input { width: 100%; text-align: center; appearance: textfield; padding: 0; }
+.stepper input { width: 100%; text-align: center; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button,
 .stepper input::-webkit-outer-spin-button { appearance: none; }
-.stepper button { flex: 0 0 40px; padding: 0; font-size: 1.25rem; color: var(--rose); }
+.stepper button { flex: 0 0 40px; font-size: 1.25rem; color: var(--rose); }
 .stepper button:disabled { color: #89788e; cursor: default; }
 fieldset { grid-column: span 2; padding: 0; margin: 0; border: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: .4rem; }
@@ -216,13 +218,11 @@ legend { padding: 0; margin-bottom: .4rem; }
 .modifier .positive { color: var(--accent); }
 .modifier .negative { color: #ffb8a8; }
 .modifier input { font-variant-numeric: tabular-nums; }
+
+.language { gap: .5rem; margin-top: 1rem; }
+.language select { width: 100%; border-radius: var(--radius); }
 @media (max-width: 390px) {
   .modifier button { flex-basis: 30px; }
-}
-
-.language { display: grid; gap: .5rem; margin-top: 1rem; }
-.language select { width: 100%; border-radius: 6px; }
-@media (max-width: 390px) {
   nav button svg { display: none; }
   .modes label { font-size: .8rem; }
 }

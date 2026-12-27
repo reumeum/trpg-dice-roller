@@ -28,6 +28,16 @@ async function testHistory() {
       await page.click(".roll");
       await page.waitForSelector(".roll:enabled");
     }
+    await page.click("[data-dice=d8]");
+    await page.click(".dice_count [data-step='1']");
+    await page.fill("#modifier", "-3");
+    assert.equal(await page.inputValue("[name=expression]"), "2d8-3");
+    assert.equal(await page.isDisabled("[value=advantage]"), true);
+    await page.dblclick("#dice_count");
+    assert.equal(await page.inputValue("[name=expression]"), "d8-3");
+    assert.equal(await page.isEnabled("[value=advantage]"), true);
+    assert.equal(await count(), 0);
+
     await roll("d6");
     await page.waitForSelector(".stage canvas");
     await page.check("[name=skip_animation]");
@@ -37,6 +47,13 @@ async function testHistory() {
     await roll("d20-2");
     assert.equal(await page.locator("output").count(), 3);
     assert.equal(await page.locator(".chosen").count(), 3);
+    await page.click("[aria-controls=settings]");
+    await page.selectOption("#language", "en");
+    await page.waitForSelector("html[lang=en]");
+    assert.equal(await page.inputValue("[name=expression]"), "d20-2");
+    assert.equal(await page.isChecked("#settings-skip"), true);
+    assert.equal(await page.locator("output").count(), 3);
+    assert.equal(await page.locator(".summary strong").textContent(), "1d20-2 × 3 rolls");
     await roll("d7");
     await page.waitForSelector(".error");
     await page.reload();
@@ -54,6 +71,16 @@ async function testHistory() {
     assert.equal(await page.inputValue("#modifier"), "-2");
     assert.equal(await page.inputValue("#repeat_count"), "3");
     assert.equal(await page.inputValue("[name=mode]:checked"), "advantage");
+    const otherTab = await context.newPage();
+    await otherTab.goto(page.url());
+    assert.equal(await otherTab.locator("#history-list li").count(), 12);
+    await otherTab.evaluate(() => localStorage.setItem("dice.history.v1", "{"));
+    await page.waitForSelector("#history-empty");
+    assert.equal(await count(), 0);
+    await roll("d6");
+    await otherTab.waitForSelector("#history-list li");
+    assert.equal(await otherTab.locator("#history-list b").innerText(), "d6");
+    await otherTab.close();
     await page.evaluate(() => localStorage.clear());
     await page.goto("http://127.0.0.1:5097/?result=1");
     assert.equal(await count(), 0);

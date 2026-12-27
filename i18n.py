@@ -28,7 +28,7 @@ def language_context():
     def translate(key, **values):
         return messages[key].format(**values)
 
-    return dict(language=language, languages=LANGUAGES, detected=detected,
-                preference=preference, messages=messages, t=translate,
-                modes={mode: messages[f"mode.{mode}"]
-                       for mode in ("normal", "advantage", "disadvantage")})
+    return dict(
+        language=language, languages=LANGUAGES, detected=detected,
+        preference=preference, messages=messages, t=translate,
+    )

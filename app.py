@@ -10,6 +10,9 @@ app = Flask(__name__)
 app.context_processor(language_context)
 APP_VERSION = "0.1.0"
 DICE = (4, 6, 8, 10, 12, 20, 100)
+MODES = ("normal", "advantage", "disadvantage")
+MAX_REPEAT = 20
+MAX_MODIFIER = 9999
 EXPRESSION = re.compile(r"([1-9][0-9]?)?d([0-9]{1,3})")
 
 
@@ -25,7 +28,7 @@ def parse_expression(expression, mode, adjustment):
     modifier = int(adjustment or 0)
     if sides not in DICE:
         raise ValueError("error.sides")
-    if mode not in ("normal", "advantage", "disadvantage"):
+    if mode not in MODES:
         raise ValueError("error.mode")
     if mode != "normal" and count != 1:
         raise ValueError("error.single")
@@ -34,7 +37,7 @@ def parse_expression(expression, mode, adjustment):
 
 
 def validate_repeat_count(value):
-    if not re.fullmatch(r"[1-9]|1[0-9]|20", value):
+    if not re.fullmatch(r"[1-9][0-9]?", value) or int(value) > MAX_REPEAT:
         raise ValueError("error.repeat")
     return int(value)
 
@@ -48,30 +51,33 @@ def roll_once(count, sides, modifier, mode):
     return dict(faces=faces, chosen=chosen, modifier=modifier, total=subtotal + modifier)
 
 
-def roll_multiple(expression, mode, adjustment, repetitions):
-    count, sides, modifier = parse_expression(expression, mode, adjustment)
-    return [roll_once(count, sides, modifier, mode) for _ in range(repetitions)]
-
-
-@app.get("/")
-def index():
-    return render_template("index.html", dice=DICE, year=date.today().year, version=APP_VERSION)
-
-
-@app.post("/api/roll")
-def roll():
-    expression = request.form.get("expression", "").strip().lower()
-    adjustment = request.form.get("modifier", "").strip()
-    mode = request.form.get("mode", "normal")
+def roll_from_form(form):
+    expression = form.get("expression", "").strip().lower()
+    adjustment = form.get("modifier", "").strip()
+    mode = form.get("mode", "normal")
 
     # The full expression and the separate field describe the same bonus.
     match = re.fullmatch(r"([0-9]*d[0-9]+)([+-][0-9]{1,4})", expression)
     if match and (not adjustment or match[2] in (adjustment, "+" + adjustment)):
         expression, adjustment = match.groups()
 
+    repeat = validate_repeat_count(form.get("repeat_count", "1"))
+    count, sides, modifier = parse_expression(expression, mode, adjustment)
+    rounds = [roll_once(count, sides, modifier, mode) for _ in range(repeat)]
+    return {"dice": expression, "mode": mode, "rounds": rounds}
+
+
+@app.get("/")
+def index():
+    return render_template(
+        "index.html", dice=DICE, modes=MODES, max_repeat=MAX_REPEAT,
+        max_modifier=MAX_MODIFIER, year=date.today().year, version=APP_VERSION,
+    )
+
+
+@app.post("/api/roll")
+def roll():
     try:
-        repeat = validate_repeat_count(request.form.get("repeat_count", "1"))
-        rounds = roll_multiple(expression, mode, adjustment, repeat)
+        return roll_from_form(request.form)
     except ValueError as exc:
         return {"error": str(exc)}, 400
-    return {"dice": expression, "mode": mode, "rounds": rounds}
