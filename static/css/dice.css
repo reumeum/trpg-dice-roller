@@ -83,3 +83,35 @@
 @media (max-width: 800px) {
   .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.tray:has(.rounds) { justify-content: stretch; }
+.result { min-width: 0; }
+.rounds {
+  max-height: min(45vh, 22rem);
+  margin: .75rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+.rounds li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 3.5rem 4rem;
+  border-color: #ffffff26;
+}
+.rounds li:last-child { border: 0; }
+.rounds output { font: bold 1.35rem system-ui; text-align: right; }
+.faces { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.face {
+  min-width: 2rem;
+  padding: .25rem;
+  background: #152e25;
+  border: 1px solid #658777;
+  border-radius: .4rem;
+}
+.chosen { background: #f3d797; color: #152e25; border-color: transparent; }
+.discarded { opacity: .7; }
+@media (max-width: 760px) {
+  .rounds li { grid-template-columns: auto 1fr auto; }
+  .faces { grid-row: 2; grid-column: 1 / -1; }
+  .rounds li > span:nth-child(3) { text-align: right; }
+}

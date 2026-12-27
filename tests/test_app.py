@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -82,3 +83,83 @@ class DiceTrayTests(unittest.TestCase):
             self.assertIn("<output>5</output>", result.get_data(as_text=True))
         with closing(sqlite3.connect(self.db_path)) as db:
             self.assertEqual(db.execute("SELECT expression, total FROM rolls").fetchall(), [("d6", 5)])
+
+    def test_repeated_rolls_and_refresh(self):
+        data = {"expression": "2d6", "modifier": "+3", "repeat_count": "3"}
+        with patch("app.random.randint", side_effect=[4, 5, 2, 6, 1, 3]):
+            response = self.client.post("/", data=data)
+        for _ in range(2):
+            html = self.client.get(response.location).get_data(as_text=True)
+            self.assertEqual(html.count("<output>"), 3)
+            history = html.split('<h2 id="history">')[1].split("</section>")[0]
+            self.assertNotIn("12 / 11 / 7", history)
+            self.assertIn('<span class="times">×3</span>', history)
+            for total in (12, 11, 7):
+                self.assertIn(f"<output>{total}</output>", html)
+            self.assertIn('data-repeat-count="3"', html)
+        with closing(sqlite3.connect(self.db_path)) as db:
+            rows = db.execute("SELECT repeat_count, results_json FROM rolls").fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], 3)
+        results = json.loads(rows[0][1])
+        self.assertEqual([r["faces"] for r in results], [[4, 5], [2, 6], [1, 3]])
+        self.assertEqual([r["total"] for r in results], [12, 11, 7])
+
+    def test_repeated_modes(self):
+        for mode, totals in [("advantage", [14, 7]), ("disadvantage", [5, 7])]:
+            data = {"expression": "d20", "mode": mode, "modifier": "-2", "repeat_count": "2"}
+            with patch("app.random.randint", side_effect=[7, 16, 9, 9]):
+                html = self.client.post("/", data=data, follow_redirects=True).get_data(as_text=True)
+            self.assertEqual(html.count('class="face chosen"'), 2)
+            for total in totals:
+                self.assertIn(f"<output>{total}</output>", html)
+
+    def test_invalid_repeat_count(self):
+        with patch("app.random.randint") as random_face:
+            for value in ("", "0", "-1", "21", "1.5", "abc"):
+                response = self.client.post("/", data={"expression": "d6", "repeat_count": value})
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("굴림 횟수는", response.get_data(as_text=True))
+            random_face.assert_not_called()
+        with closing(sqlite3.connect(self.db_path)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM rolls").fetchone(), (0,))
+
+    def test_maximum_roll_and_history_limit(self):
+        for n in range(1, 13):
+            self.client.post("/", data={"expression": "d6", "modifier": str(n)})
+        with patch("app.random.randint", return_value=100) as random_face:
+            response = self.client.post("/", data={"expression": "99d100", "repeat_count": "20"},
+                                        follow_redirects=True)
+        self.assertEqual(random_face.call_count, 1980)
+        html = response.get_data(as_text=True)
+        self.assertEqual(html.count("<output>9900</output>"), 20)
+        self.assertEqual(html.count("data-repeat-count="), 12)
+        self.assertNotIn('data-modifier="+1"', html)
+        self.assertIn('data-modifier="+2"', html)
+
+    def test_legacy_history(self):
+        with closing(sqlite3.connect(self.db_path)) as db:
+            db.executescript("""
+                CREATE TABLE rolls (id INTEGER PRIMARY KEY, expression TEXT NOT NULL,
+                    mode TEXT NOT NULL, detail TEXT NOT NULL, total INTEGER NOT NULL);
+                INSERT INTO rolls VALUES (1, 'd6+2', 'normal', '5 + 2', 7);
+            """)
+        for _ in range(2):
+            html = self.client.get("/?result=1").get_data(as_text=True)
+            self.assertIn("<output>7</output>", html)
+            self.assertIn("5 + 2", html)
+            history = html.split('<h2 id="history">')[1].split("</section>")[0]
+            self.assertNotIn(">7<", history)
+            self.assertIn('<span class="times">×1</span>', history)
+            self.assertIn('data-repeat-count="1"', html)
+        self.assertEqual(self.client.post("/", data={"expression": "d6", "repeat_count": "2"}).status_code, 303)
+
+    def test_full_expression_applies_modifier_once(self):
+        for expression, modifier, expected in [
+            ("2D6+3", "+3", 11), ("2d6+3", "3", 11), ("2d6-2", "-2", 6), ("2d6-2", "", 6)
+        ]:
+            with self.subTest(expression=expression, modifier=modifier), patch("app.random.randint", return_value=4):
+                response = self.client.post("/", data={"expression": expression, "modifier": modifier},
+                                            follow_redirects=True)
+                self.assertIn(f"<output>{expected}</output>", response.get_data(as_text=True))
+        self.assertEqual(self.client.post("/", data={"expression": "d6+2", "modifier": "-1"}).status_code, 400)

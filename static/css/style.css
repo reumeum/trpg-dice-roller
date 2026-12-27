@@ -8,13 +8,69 @@ section { background: #1a2420; border: 1px solid #425448; border-radius: 1.2rem;
 .tray { min-height: 13rem; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at top, #315747, #162d24); border: 1px solid #597461; border-radius: .85rem; padding: 1rem; overflow-wrap: anywhere; }
 output { display: block; font: 4.5rem Georgia, serif; color: #f3d797; }
 .quick { gap: .5rem; margin-top: 1rem; }
-.controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; align-items: end; }
-label { display: grid; gap: .4rem; flex: 1 1 8rem; min-width: 0; }
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; align-items: end; }
+label { display: grid; gap: .4rem; min-width: 0; }
 input, button, select { font: inherit; color: inherit; background: #26362e; border: 1px solid #5c7163; border-radius: .5rem; padding: .6rem .75rem; min-width: 0; }
 button { cursor: pointer; }
 button:hover { border-color: #f3d797; }
-.roll { background: #f3d797; color: #22251e; font-weight: bold; }
+.roll { grid-column: 1 / -1; background: #f3d797; color: #22251e; font-weight: bold; }
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid #425448; padding: .5rem 0; }
 .error { color: #ffb8a8; }
 @media (max-width: 640px) { body { padding-top: 1.25rem; } .layout { grid-template-columns: 1fr; } }
+
+li button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  gap: .35rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.times { color: #c0d3c6; }
+
+.controls { font-size: .93rem; }
+.controls input, .stepper button, .modes span { height: 44px; }
+.quantity { display: grid; gap: .4rem; }
+.stepper, .modes { display: flex; background: #26362e; border-radius: .5rem; }
+.stepper input { width: 100%; text-align: center; appearance: textfield; border-radius: 0; padding: 0; }
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button { appearance: none; }
+.stepper button { flex: 0 0 40px; padding: 0; font-size: 1.25rem; color: #f3d797; }
+.stepper button:first-child { border-radius: .5rem 0 0 .5rem; border-right: 0; }
+.stepper button:last-child { border-radius: 0 .5rem .5rem 0; border-left: 0; }
+.stepper button:disabled { color: #819186; cursor: default; }
+fieldset { grid-column: span 2; padding: 0; margin: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: .4rem; }
+.modes label { flex: 1; position: relative; cursor: pointer; }
+.modes input { position: absolute; opacity: 0; width: 100%; margin: 0; cursor: pointer; }
+.modes span { display: grid; place-items: center; border: 1px solid #5c7163; }
+.modes label:first-child span { border-radius: .5rem 0 0 .5rem; }
+.modes label:last-child span { border-radius: 0 .5rem .5rem 0; }
+.modes input:checked + span { background: #384437; color: #f3d797; border-color: currentColor; }
+.modes input:focus-visible + span { outline: 2px solid white; }
+.summary { grid-column: 1 / -1; text-align: center; overflow-wrap: anywhere; color: #c0d3c6; }
+.summary strong { display: block; color: #f3d797; font-size: 1.2rem; margin-bottom: .25rem; }
+.roll { font-size: 1rem; }
+@media (max-width: 520px), (min-width: 641px) and (max-width: 820px) {
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem .5rem; }
+  .repeat_count { grid-area: 1 / 2; }
+  .formula { grid-area: 2 / 1; }
+  .stepper button { flex-basis: 36px; }
+}
+@media (max-width: 480px) {
+  section, .tray { padding: .75rem; }
+  input, select { padding-inline: .4rem; }
+}
+@media (min-width: 821px) and (max-height: 860px) {
+  body { padding-block: 1rem; }
+  h1 { font-size: 2.5rem; margin-bottom: .75rem; }
+  .controls { row-gap: .65rem; }
+}
+.modifier .positive { color: #f3d797; }
+.modifier .negative { color: #ffb8a8; }
+.modifier input { font-variant-numeric: tabular-nums; }
+@media (max-width: 390px) {
+  .modifier button { flex-basis: 30px; }
+}
