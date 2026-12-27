@@ -26,7 +26,7 @@ Flask와 JavaScript로 만든 로컬 TRPG 다이스 롤러입니다. 주사위 �
 | 웹 프레임워크 | Flask |
 | HTML 템플릿 | Jinja2 |
 | 굴림 기록 저장 | 브라우저 `localStorage` |
-| 자동 테스트 | Python 표준 라이브러리 `unittest` |
+| 자동 테스트 | Python `unittest`, Node.js `node:test`, Playwright와 Chrome |
 
 ## 로컬 실행
 
@@ -65,7 +65,7 @@ API 테스트는 Flask 테스트 클라이언트에서 실행됩니다.
 node --test tests/dice-3d.test.mjs
 ```
 
-Chrome과 Node.js용 `playwright` 패키지가 설치되어 있으면 임시 프로필 두 개로 기록 분리와 재시작을 검증할 수 있습니다. 아래 서버를 실행한 뒤 별도 터미널에서 `node tests/history.cjs`를 실행하세요.
+Chrome과 Node.js용 `playwright` 패키지가 설치되어 있으면 입력값 동기화와 언어 전환 후 설정·결과 복원을 확인하고, 임시 프로필 두 개로 기록 분리와 재시작을 검증할 수 있습니다. 아래 서버를 실행한 뒤 별도 터미널에서 `node tests/history.cjs`를 실행하세요.
 
 ```sh
 .venv/bin/python -m flask --app app run --port 5097

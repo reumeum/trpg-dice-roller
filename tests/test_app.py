@@ -45,6 +45,13 @@ class DiceTrayTests(unittest.TestCase):
                 response = self.client.post("/api/roll", data={"expression": expression, "mode": mode})
                 self.assertEqual(response.status_code, 400)
 
+    def test_reject_noncanonical_repeat_counts(self):
+        for value in ("01", "+1", " 1", "1 ", "１", "1" * 5000):
+            with self.subTest(value=value):
+                response = self.client.post("/api/roll", data={"expression": "d6", "repeat_count": value})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json, {"error": "error.repeat"})
+
     def test_invalid_repeat_count(self):
         with patch("app.random.randint") as random_face:
             for value in ("", "0", "-1", "21", "1.5", "abc"):

@@ -2,7 +2,10 @@
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const cross = ([x,y,z], [a,b,c]) => [y*c-z*b, z*a-x*c, x*b-y*a];
-const unit = a => a.map(v => v / Math.hypot(...a));
+function unit(a) {
+  const length = Math.hypot(...a);
+  return a.map(v => v / length);
+}
 const project = (basis, point) => basis.map(axis => dot(axis, point));
 
 function vertices(sides) {
@@ -31,6 +34,7 @@ function vertices(sides) {
   return points;
 }
 
+const planeTolerance = 1e-7;
 const models = new Map();
 export function model(sides) {
   if (models.has(sides)) return models.get(sides);
@@ -44,8 +48,8 @@ export function model(sides) {
         let normal = unit(cross(sub(points[j], p), sub(points[k], p)));
         if (dot(normal, p) < 0) normal = normal.map(v => -v);
         const distance = q => dot(normal, sub(q, p));
-        if (points.some(q => distance(q) > 1e-7)) continue;
-        const polygon = points.filter(q => Math.abs(distance(q)) < 1e-7);
+        if (points.some(q => distance(q) > planeTolerance)) continue;
+        const polygon = points.filter(q => Math.abs(distance(q)) < planeTolerance);
         if (polygon[0] !== p || polygon[1] !== points[j] || polygon[2] !== points[k]) continue;
         const center = p.map((_, axis) => polygon.reduce((s,q) => s + q[axis], 0) / polygon.length);
         // Align a cube edge with the tray instead of balancing on a corner.

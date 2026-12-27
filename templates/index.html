@@ -26,31 +26,31 @@
 {% endfor %}
 </div>
 <form class="controls" method="post" action="{{ url_for('roll') }}">
-{% macro stepper(key, title, limit, value) %}
+{% macro stepper(key, title, limit) %}
 <div class="quantity {{ key }}">
   <label for="{{ key }}">{{ title }}</label>
   {% set reset = 0 if key == 'modifier' else 1 %}
   <div class="stepper" data-reset="{{ reset }}" title="{{ t('reset', value=reset) }}">
     <button type="button" aria-label="{{ t('decrease', title=title) }}" data-step="-1">−</button>
     {% if key == 'modifier' %}
-    <input type="text" id="modifier" name="modifier" value="{{ value }}" maxlength="5"
+    <input type="text" id="modifier" name="modifier" value="{{ reset }}" maxlength="{{ limit|string|length + 1 }}" data-limit="{{ limit }}"
            pattern="[+\-]?[0-9]{1,4}" inputmode="numeric">
     {% else %}
     <input type="number" inputmode="numeric" id="{{ key }}" {% if key == 'repeat_count' %}name="repeat_count"{% endif %}
-           min="1" max="{{ limit }}" value="{{ value }}" required>
+           min="1" max="{{ limit }}" value="{{ reset }}" required>
     {% endif %}
     <button type="button" aria-label="{{ t('increase', title=title) }}" data-step="1">+</button>
   </div>
 </div>
 {% endmacro %}
-{{ stepper('dice_count', t('count'), 99, 1) }}
-{{ stepper('modifier', t('modifier'), 9999, 0) }}
-{{ stepper('repeat_count', t('repeat'), 20, 1) }}
+{{ stepper('dice_count', t('count'), 99) }}
+{{ stepper('modifier', t('modifier'), max_modifier) }}
+{{ stepper('repeat_count', t('repeat'), max_repeat) }}
 <fieldset>
   <legend>{{ t('mode') }} <small id="mode-hint" hidden>{{ t('hint') }}</small></legend>
   <div class="modes">
-  {% for value, label in modes.items() %}
-    <label><input type="radio" name="mode" value="{{ value }}"{% if value == 'normal' %} checked{% endif %} required><span>{{ label }}</span></label>
+  {% for value in modes %}
+    <label><input type="radio" name="mode" value="{{ value }}"{% if value == 'normal' %} checked{% endif %} required><span>{{ t('mode.' ~ value) }}</span></label>
   {% endfor %}
   </div>
 </fieldset>
@@ -80,8 +80,8 @@
 </section>
 </div>
 </main>
-{% include "components/footer.html" %}
+{% include 'components/footer.html' %}
 <script type="application/json" id="messages">{{ messages|tojson }}</script>
-<script src="{{ url_for('static', filename='js/dice.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/dice.js') }}"></script>
 </body>
 </html>

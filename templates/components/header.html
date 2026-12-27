@@ -13,10 +13,9 @@
 </header>
 <dialog id="help" aria-labelledby="help-title">
   <h2 id="help-title">{{ t('help') }}</h2>
-  <p>{{ t('help.1') }}</p>
-  <p>{{ t('help.2') }}</p>
-  <p>{{ t('help.3') }}</p>
-  <p>{{ t('help.4') }}</p>
+  {% for number in range(1, 5) %}
+  <p>{{ t('help.' ~ number) }}</p>
+  {% endfor %}
   <form method="dialog"><button>{{ t('close') }}</button></form>
 </dialog>
 <dialog id="settings" aria-labelledby="settings-title">
