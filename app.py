@@ -9,17 +9,19 @@ from flask import Flask, redirect, render_template, request, url_for
 
 app = Flask(__name__)
 DICE = (4, 6, 8, 10, 12, 20, 100)
-EXPRESSION = re.compile(r"([1-9][0-9]?)?d([0-9]{1,3})([+-][0-9]{1,4})?")
+EXPRESSION = re.compile(r"([1-9][0-9]?)?d([0-9]{1,3})")
 
 
-def roll(expression, mode):
+def roll(expression, mode, adjustment):
     match = EXPRESSION.fullmatch(expression)
     if match is None:
-        raise ValueError("2d6+3 또는 d20처럼 입력해 주세요.")
+        raise ValueError("주사위 수식은 2d6 또는 d20처럼 입력해 주세요.")
 
     count = int(match[1] or 1)
     sides = int(match[2])
-    modifier = int(match[3] or 0)
+    if adjustment and not re.fullmatch(r"[+-]?[0-9]{1,4}", adjustment):
+        raise ValueError("보정치는 +3, -1처럼 네 자리 이하 정수로 입력해 주세요.")
+    modifier = int(adjustment or 0)
     if sides not in DICE:
         raise ValueError("d4, d6, d8, d10, d12, d20, d100을 사용할 수 있어요.")
     if mode not in ("normal", "advantage", "disadvantage"):
@@ -34,14 +36,20 @@ def roll(expression, mode):
     return f"{faces[0]}, {faces[1]} → {chosen}", chosen, modifier
 
 
+@app.template_filter()
+def split_expression(value):
+    dice, *suffix = re.split(r"(?=[+-])", value, maxsplit=1)
+    return dice, suffix[0] if suffix else ""
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     db_path = Path(app.instance_path) / "rolls.sqlite3"
     db_path.parent.mkdir(parents=True, exist_ok=True)
     expression = "d20"
+    adjustment = ""
     mode = "normal"
     error = None
-
 
     with closing(sqlite3.connect(db_path)) as db:
         db.row_factory = sqlite3.Row
@@ -55,14 +63,16 @@ def index():
             )
         """)
         if request.method == "POST":
-            expression = request.form.get("die", request.form.get("expression", "")).strip().lower()
-            mode = request.form.get("mode", "normal") if "die" not in request.form else "normal"
+            expression = request.form.get("expression", "").strip().lower()
+            adjustment = request.form.get("modifier", "").strip()
+            mode = request.form.get("mode", "normal")
             try:
-                detail, subtotal, modifier = roll(expression, mode)
+                detail, subtotal, modifier = roll(expression, mode, adjustment)
             except ValueError as exc:
                 error = str(exc)
             else:
                 if modifier:
+                    expression += f"{modifier:+d}"
                     detail += f" {'+' if modifier > 0 else '−'} {abs(modifier)}"
                 with db:
                     cursor = db.execute(
@@ -75,10 +85,11 @@ def index():
             "SELECT * FROM rolls WHERE id = ?", (request.args.get("result", type=int),)
         ).fetchone()
         if result and request.method == "GET":
-            expression, mode = result["expression"], result["mode"]
+            expression, adjustment = split_expression(result["expression"])
+            mode = result["mode"]
 
     return render_template(
-        "index.html", dice=DICE, expression=expression, mode=mode,
+        "index.html", dice=DICE, expression=expression, modifier=adjustment, mode=mode,
         modes={"normal": "일반", "advantage": "이점", "disadvantage": "불리"},
         error=error, history=history, result=result,
     ), 400 if error else 200
