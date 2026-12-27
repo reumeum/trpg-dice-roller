@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t('title') }} | {{ t('title_description') }}</title>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dicetray.vercel.app/">
+<meta property="og:title" content="{{ t('title') }}">
+<meta property="og:description" content="{{ t('title_description') }}">
+<meta property="og:image" content="https://dicetray.vercel.app{{ url_for('static', filename='images/social-preview.jpg') }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dice Tray | TRPG Dice Roller">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dice.css') }}">
