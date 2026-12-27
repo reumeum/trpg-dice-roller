@@ -1,6 +1,10 @@
 <header>
   <nav aria-label="{{ t('tools') }}">
     <h1 lang="en">Dice Tray</h1>
+    <button type="button" aria-haspopup="dialog" aria-controls="share">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.7 7.6-4.4m-7.6 7 7.6 4.4"/></svg>
+      {{ t('share') }}
+    </button>
     <button type="button" aria-haspopup="dialog" aria-controls="help">
       <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 2v1"/></svg>
       {{ t('help') }}
@@ -11,6 +15,15 @@
     </button>
   </nav>
 </header>
+<dialog id="share" aria-labelledby="share-title">
+  <h2 id="share-title">{{ t('share') }}</h2>
+  <input id="share-url" type="url" aria-label="{{ t('share.link') }}" value="{{ share_url }}" readonly>
+  <p id="share-status" role="status"></p>
+  <form method="dialog">
+    <button id="copy-share-url" type="button">{{ t('share.copy') }}</button>
+    <button>{{ t('close') }}</button>
+  </form>
+</dialog>
 <dialog id="help" aria-labelledby="help-title">
   <h2 id="help-title">{{ t('help') }}</h2>
   {% for number in range(1, 5) %}
@@ -22,9 +35,10 @@
   <h2 id="settings-title">{{ t('settings') }}</h2>
   <label class="language">{{ t('language') }}
     <select id="language" autocomplete="off">
-      <option value=""{% if not preference %} selected{% endif %}>{{ t('automatic', name=languages[detected]) }}</option>
+      {% set selected_language = shared_language or preference %}
+      <option value=""{% if not selected_language %} selected{% endif %}>{{ t('automatic', name=languages[detected]) }}</option>
       {% for code, name in languages.items() %}
-      <option lang="{{ code }}" value="{{ code }}"{% if preference == code %} selected{% endif %}>{{ name }}</option>
+      <option lang="{{ code }}" value="{{ code }}"{% if selected_language == code %} selected{% endif %}>{{ name }}</option>
       {% endfor %}
     </select>
   </label>

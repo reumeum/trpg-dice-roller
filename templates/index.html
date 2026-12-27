@@ -1,14 +1,16 @@
 <!doctype html>
+{% set site_origin = 'https://dicetray.vercel.app' %}
+{% set share_url = site_origin ~ url_for('index', lang=language) %}
 <html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t('title') }} | {{ t('title_description') }}</title>
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://dicetray.vercel.app/">
+<meta property="og:url" content="{{ share_url if shared_language else site_origin ~ url_for('index') }}">
 <meta property="og:title" content="{{ t('title') }}">
 <meta property="og:description" content="{{ t('title_description') }}">
-<meta property="og:image" content="https://dicetray.vercel.app{{ url_for('static', filename='images/social-preview.jpg') }}">
+<meta property="og:image" content="{{ site_origin }}{{ url_for('static', filename='images/social-preview.jpg') }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Dice Tray | TRPG Dice Roller">

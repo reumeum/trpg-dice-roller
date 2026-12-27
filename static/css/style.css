@@ -77,6 +77,8 @@ dialog::backdrop { background: #08060bb3; }
 dialog p, section > p { color: var(--muted); line-height: 1.65; font-size: .92rem; }
 dialog form { text-align: right; }
 dialog button { border-radius: var(--radius); }
+#share-url { width: 100%; margin-top: 1rem; }
+#share-status:empty { margin-block: .75rem; }
 dialog .skip { margin-top: 1.5rem; }
 .tray { min-height: 13rem; display: grid; place-content: center; text-align: center; padding: 1rem; overflow-wrap: anywhere; }
 output { display: block; font: 500 3.5rem/1.1 var(--font-ui); margin-block: .45rem; color: var(--text); }

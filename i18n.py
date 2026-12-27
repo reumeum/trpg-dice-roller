@@ -22,7 +22,10 @@ def language_context():
         if quality > 0 and code in LANGUAGES:
             detected = code
             break
-    language = preference or detected
+    shared_language = request.args.get("lang")
+    if shared_language not in LANGUAGES:
+        shared_language = ""
+    language = shared_language or preference or detected
     messages = {**MESSAGES[DEFAULT], **MESSAGES[language]}
 
     def translate(key, **values):
@@ -30,5 +33,5 @@ def language_context():
 
     return dict(
         language=language, languages=LANGUAGES, detected=detected,
-        preference=preference, messages=messages, t=translate,
+        preference=preference, shared_language=shared_language, messages=messages, t=translate,
     )

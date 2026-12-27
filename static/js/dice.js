@@ -160,6 +160,19 @@ bonus.addEventListener("blur", () => {
   }
 });
 const draftKey = "dice.languageDraft";
+const shareUrl = document.getElementById("share-url");
+const shareStatus = document.getElementById("share-status");
+document.getElementById("copy-share-url").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(shareUrl.value);
+    shareStatus.textContent = translate("share.copied");
+  } catch {
+    shareUrl.focus();
+    shareUrl.select();
+    shareStatus.textContent = translate("share.copy_manual");
+  }
+});
+
 document.getElementById("language").addEventListener("change", event => {
   const language = event.target.value;
   document.cookie = `language=${language}; Path=/; Max-Age=${language ? 31536000 : 0}; SameSite=Lax`;

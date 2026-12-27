@@ -132,6 +132,29 @@ class DiceTrayTests(unittest.TestCase):
             self.assertIn('<h1 lang="en">Dice Tray</h1>', html)
             self.assertIn(f"<title>{name} | {description}</title>", html)
 
+    def test_shared_link_uses_its_language_and_common_image(self):
+        origin = "https://dicetray.vercel.app"
+        for language, other, title, description in (
+            ("ko", "en", "다이스 트레이", "TRPG 주사위 굴리기"),
+            ("en", "ko", "Dice Tray", "TRPG Dice Roller"),
+        ):
+            with self.subTest(language=language):
+                self.client.set_cookie("language", other)
+                response = self.client.get(f"/?lang={language}", headers={"Accept-Language": other})
+                html = response.get_data(as_text=True)
+                url = f"{origin}/?lang={language}"
+                self.assertIn(f'<html lang="{language}">', html)
+                self.assertIn(f'property="og:url" content="{url}"', html)
+                self.assertIn(f'property="og:title" content="{title}"', html)
+                self.assertIn(f'property="og:description" content="{description}"', html)
+                self.assertIn(f'property="og:image" content="{origin}/static/images/social-preview.jpg"', html)
+                self.assertIn(f'value="{url}" readonly', html)
+                self.assertNotIn("Set-Cookie", response.headers)
+                fallback = self.client.get("/?lang=invalid").get_data(as_text=True)
+                self.assertIn(f'<html lang="{other}">', fallback)
+                self.assertIn(f'property="og:url" content="{origin}/"', fallback)
+                self.assertIn(f'value="{origin}/?lang={other}" readonly', fallback)
+
     def test_translation_keys_and_fallback(self):
         def fields(message):
             return sorted(name for _, name, _, _ in Formatter().parse(message) if name)
