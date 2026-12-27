@@ -16,11 +16,7 @@
 <div class="tray" aria-live="polite">
 {% if result %}
 <svg class="rolling-die" aria-hidden="true"><use href="#d{{ expression.split('d')[-1]|int }}"/></svg>
-<div class="result">
-<span>{{ result.expression }} · {{ modes[result.mode] }}</span>
-<output>{{ result.total }}</output>
-<span>{{ result.detail }}</span>
-</div>
+{% include 'components/roll-results.html' %}
 {% else %}
 <span>주사위를 골라 굴려보세요.</span>
 {% endif %}
@@ -34,13 +30,36 @@
 {% endfor %}
 </div>
 <form class="controls" method="post" action="/">
-<label>주사위 수식<input name="expression" value="{{ expression }}" placeholder="2d6" maxlength="24" required></label>
-<label>보정치<input name="modifier" value="{{ modifier }}" placeholder="+3 또는 -1" maxlength="24"></label>
-<label>방식<select name="mode">
-{% for value, label in modes.items() %}
-<option value="{{ value }}"{% if value == mode %} selected{% endif %}>{{ label }}</option>
-{% endfor %}
-</select></label>
+{% macro stepper(key, title, limit, value) %}
+<div class="quantity {{ key }}">
+  <label for="{{ key }}">{{ title }}</label>
+  {% set reset = 0 if key == 'modifier' else 1 %}
+  <div class="stepper" data-reset="{{ reset }}" title="숫자를 더블클릭하면 기본값({{ reset }})으로 돌아갑니다">
+    <button type="button" aria-label="{{ title }} 줄이기" data-step="-1">−</button>
+    {% if key == 'modifier' %}
+    <input type="text" id="modifier" name="modifier" value="{{ value }}" maxlength="5"
+           pattern="[+\-]?[0-9]{1,4}" inputmode="numeric">
+    {% else %}
+    <input type="number" inputmode="numeric" id="{{ key }}" {% if key == 'repeat_count' %}name="repeat_count"{% endif %}
+           min="1" max="{{ limit }}" value="{{ value }}" required>
+    {% endif %}
+    <button type="button" aria-label="{{ title }} 늘리기" data-step="1">+</button>
+  </div>
+</div>
+{% endmacro %}
+{{ stepper('dice_count', '주사위 개수', 99, 1) }}
+{{ stepper('modifier', '보정치', 9999, modifier or '0') }}
+{{ stepper('repeat_count', '반복 횟수', 20, repeat_count) }}
+<fieldset>
+  <legend>굴림 방식</legend>
+  <div class="modes">
+  {% for value, label in modes.items() %}
+    <label><input type="radio" name="mode" value="{{ value }}"{% if value == mode %} checked{% endif %} required><span>{{ label }}</span></label>
+  {% endfor %}
+  </div>
+</fieldset>
+<label class="formula">수식 직접 입력<input name="expression" value="{{ expression }}" placeholder="2d6+3" maxlength="24" required></label>
+<div class="summary" aria-live="polite" hidden><strong></strong><span></span></div>
 <button type="submit" class="roll">굴리기</button>
 </form>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
@@ -53,8 +72,11 @@
 <li>
 {% set dice_input, adjustment = item.expression | split_expression %}
 <button type="button" data-dice="{{ dice_input }}" data-modifier="{{ adjustment }}" data-mode="{{ item.mode }}"
-        aria-label="{{ item.expression }} {{ modes[item.mode] }} 불러오기">{{ item.expression }} · {{ modes[item.mode] }}</button>
-<strong>{{ item.total }}</strong>
+        data-repeat-count="{{ item.repeat_count }}"
+        aria-label="{{ item.expression }} {{ modes[item.mode] }} {{ item.repeat_count }}회 불러오기">
+  <span>{{ item.expression }} · {{ modes[item.mode] }}</span>
+  <span class="times">×{{ item.repeat_count }}</span>
+</button>
 </li>
 {% endfor %}
 </ul>

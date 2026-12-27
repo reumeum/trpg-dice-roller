@@ -1,0 +1,23 @@
+<div class="result">
+  <span>{{ result.expression }} · {{ modes[result.mode] }}{% if result.repeat_count > 1 %} · {{ result.repeat_count }}회{% endif %}</span>
+  {% if result.repeat_count == 1 %}
+  <output>{{ result.total }}</output>
+  <span>{{ result.detail }}</span>
+  {% else %}
+  <ol class="rounds" tabindex="0" aria-label="회차별 결과">
+    {% for round in result.rounds %}
+    <li>
+      <span>{{ loop.index }}회</span>
+      <div class="faces">
+        {% for face in round.faces %}
+        <span class="face{% if round.chosen and loop.index0 != round.faces.index(round.chosen) %} discarded{% elif round.chosen %} chosen{% endif %}">{{ face }}</span>
+        {% endfor %}
+        {% if round.chosen %}<span>→ {{ round.chosen }}</span>{% endif %}
+      </div>
+      <span aria-label="보정치">{{ '%+d'|format(round.modifier) }}</span>
+      <output>{{ round.total }}</output>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</div>
