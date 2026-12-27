@@ -25,6 +25,7 @@
   "increase": "{title} 늘리기",
   "restore": "{expression} {mode} {rolls} 불러오기",
   "title": "다이스 트레이",
+  "title_description": "TRPG 주사위 굴리기",
   "skip": "주사위 애니메이션 생략",
   "tray": "주사위 굴리기",
   "stage": "회차별 3D 주사위",

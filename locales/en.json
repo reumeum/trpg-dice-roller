@@ -25,6 +25,7 @@
   "increase": "Increase {title}",
   "restore": "Restore {expression}, {mode}, {rolls}",
   "title": "Dice Tray",
+  "title_description": "TRPG Dice Roller",
   "skip": "Skip dice animations",
   "tray": "Roll dice",
   "stage": "3D dice by round",

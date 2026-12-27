@@ -234,6 +234,16 @@ class DiceTrayTests(unittest.TestCase):
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn('<option value="" selected>자동 감지 (한국어)', html)
 
+    def test_localized_site_titles(self):
+        for language, name, description in (
+            ("ko", "다이스 트레이", "TRPG 주사위 굴리기"),
+            ("en", "Dice Tray", "TRPG Dice Roller"),
+        ):
+            self.client.set_cookie("language", language)
+            html = self.client.get("/").get_data(as_text=True)
+            self.assertIn('<h1 lang="en">Dice Tray</h1>', html)
+            self.assertIn(f"<title>{name} | {description}</title>", html)
+
     def test_translation_keys_and_fallback(self):
         def fields(message):
             return sorted(name for _, name, _, _ in Formatter().parse(message) if name)
@@ -245,8 +255,9 @@ class DiceTrayTests(unittest.TestCase):
             self.assertEqual(fields(english[key]), fields(korean[key]), key)
         with patch.dict(korean):
             del korean["title"]
+            del korean["title_description"]
             html = self.client.get("/").get_data(as_text=True)
-            self.assertIn("<title>Dice Tray</title>", html)
+            self.assertIn("<title>Dice Tray | TRPG Dice Roller</title>", html)
             self.assertIn('<html lang="ko">', html)
 
     def test_english_results_history_and_errors(self):
