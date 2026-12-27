@@ -1,4 +1,12 @@
 @font-face {
+  font-family: "Pretendard Variable";
+  src: url("../fonts/pretendard/PretendardVariable.woff2") format("woff2");
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Almendra SC";
   src: url("../fonts/almendra-sc/AlmendraSC-Regular.ttf") format("truetype");
   font-weight: 400;
@@ -7,6 +15,7 @@
 }
 
 :root {
+  --font-ui: "Pretendard Variable", system-ui, sans-serif;
   --copper: #ffc69f;
   --rose: #e7c7cf;
   --accent: #ebcea5;
@@ -17,7 +26,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; padding: 0; background: #17131c; color: var(--text); font: 1rem system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; padding: 0; background: #17131c; color: var(--text); font: 1rem var(--font-ui); }
 body::before {
   content: "";
   position: fixed;
@@ -68,7 +77,7 @@ dialog form { text-align: right; }
 dialog button { border-radius: 6px; }
 dialog .skip { margin-top: 1.5rem; }
 .tray { min-height: 13rem; display: grid; place-content: center; text-align: center; padding: 1rem; overflow-wrap: anywhere; }
-output { display: block; font: 500 3.5rem/1.1 system-ui; margin-block: .45rem; color: var(--text); }
+output { display: block; font: 500 3.5rem/1.1 var(--font-ui); margin-block: .45rem; color: var(--text); }
 .quick { gap: .625rem; margin-top: 1.25rem; }
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem 1rem; margin-top: 1.375rem; align-items: end; }
 label { display: grid; gap: .4rem; min-width: 0; }
@@ -103,7 +112,7 @@ li { display: flex; align-items: center; justify-content: space-between; gap: .5
 [aria-labelledby="history"] { padding: 0 1.375rem .375rem; }
 #history { min-height: 66px; border-bottom: 1px solid #ffffff19; }
 #history svg { color: var(--accent); }
-#history span { font: 500 .75rem system-ui; background: #ffffff10; border-radius: 12px; padding: 2px 8px; color: #d6ced9; }
+#history span { font: 500 .75rem var(--font-ui); background: #ffffff10; border-radius: 12px; padding: 2px 8px; color: #d6ced9; }
 [aria-labelledby="history"] b { font-size: 1rem; font-weight: 550; }
 [aria-labelledby="history"] small { display: block; margin-top: .3rem; color: #afa8b6; font-size: .8125rem; }
 
