@@ -85,8 +85,7 @@
 }
 .tray:not(:has(.rolling)) .chosen { border-color: var(--accent); }
 @media (max-width: 760px) {
-  .rounds li { grid-template-columns: auto 1fr auto; }
-  .faces { grid-row: 2; grid-column: 1 / -1; }
+  .rounds li { grid-template-columns: max-content minmax(0, 1fr) max-content max-content; }
   .rounds li > span:nth-child(3) { text-align: right; }
 }
 
