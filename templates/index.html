@@ -80,6 +80,7 @@
 </section>
 </div>
 </main>
+{% include "components/footer.html" %}
 <script type="application/json" id="messages">{{ messages|tojson }}</script>
 <script src="{{ url_for('static', filename='js/dice.js') }}"></script>
 </body>

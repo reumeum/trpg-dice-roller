@@ -1,5 +1,6 @@
 import random
 import re
+from datetime import date
 
 from flask import Flask, render_template, request
 
@@ -7,6 +8,7 @@ from i18n import language_context
 
 app = Flask(__name__)
 app.context_processor(language_context)
+APP_VERSION = "0.1.0"
 DICE = (4, 6, 8, 10, 12, 20, 100)
 EXPRESSION = re.compile(r"([1-9][0-9]?)?d([0-9]{1,3})")
 
@@ -53,7 +55,7 @@ def roll_multiple(expression, mode, adjustment, repetitions):
 
 @app.get("/")
 def index():
-    return render_template("index.html", dice=DICE)
+    return render_template("index.html", dice=DICE, year=date.today().year, version=APP_VERSION)
 
 
 @app.post("/api/roll")

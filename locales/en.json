@@ -1,4 +1,5 @@
 {
+  "footer.report_bug": "Report a bug",
   "error.expression": "Enter a dice expression such as 2d6 or d20.",
   "error.modifier": "Enter a whole number with up to four digits, such as +3 or -1.",
   "error.sides": "Choose d4, d6, d8, d10, d12, d20, or d100.",
