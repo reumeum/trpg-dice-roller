@@ -53,18 +53,15 @@ test("d4 rests on three vertices for every result", () => {
   }
 });
 
-test("all three visible d4 faces show the requested number at the apex", () => {
-  const {faces, points, floor} = model(4);
-  for (let result = 1; result <= 4; result++) {
-    const rotate = pose(faces[result - 1]);
-    const apex = points[result - 1];
-    const visible = faces.filter(face => rotate(face.basis[2])[2] > 0);
-    assert.equal(visible.length, 3);
-    for (const face of visible) {
-      assert.equal(new Set(face.corners).size, 3);
-      assert.equal(face.corners[face.polygon.indexOf(apex)], result);
-      const height = ([, y, z]) => z * floor[2] + y * floor[1];
-      assert.equal(height(rotate(apex)), Math.max(...face.polygon.map(p => height(rotate(p)))));
-    }
+test("d4 shows each result upright at the center of the front face", () => {
+  const {faces} = model(4);
+  for (const face of faces) {
+    const rotate = pose(face);
+    const [x, y] = rotate(face.center);
+    const [dx, dy] = rotate(face.basis[1]);
+    assert.ok(Math.abs(x) < 1e-9 && Math.abs(dx) < 1e-9);
+    assert.ok(dy > 0);
+    const projected = face.polygon.map(rotate);
+    assert.ok(Math.abs(projected.reduce((sum, p) => sum + p[1], 0) / 3 - y) < 1e-9);
   }
 });

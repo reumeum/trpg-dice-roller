@@ -63,7 +63,6 @@ export function model(sides) {
         polygon.sort((a,b) => angle(a) - angle(b));
         const value = sides === 4 ? points.indexOf(top) + 1 : faces.length + 1;
         const face = {sides, polygon, center, basis: [right, down, normal], value};
-        if (sides === 4) face.corners = polygon.map(point => points.indexOf(point) + 1);
         faces.push(face);
       }
     }
@@ -157,32 +156,18 @@ function finish(face, text) {
 
   const triangle = points.length === 3;
   const kite = points.length === 4 && Math.min(...offsets.map(p => Math.hypot(...p))) < radius * .9;
-  const size = face.corners ? 55 : kite ? 83 : triangle ? 96 : 119;
-  const width = face.corners ? 34 : kite ? 83 : triangle ? 98 : 128;
+  const size = face.sides === 4 ? 98 : kite ? 83 : triangle ? 96 : 119;
+  const width = kite ? 83 : triangle ? 98 : 128;
   ctx.font = `bold ${size}px Georgia, "Times New Roman", serif`;
   ctx.textAlign = "center";
-  function engrave(digit) {
-    const metrics = ctx.measureText(digit);
-    const baseline = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-    ctx.fillStyle = "#0a0707";
-    ctx.fillText(digit, 2, baseline + 5, width);
-    ctx.fillStyle = "#ffdab1";
-    ctx.fillText(digit, -1, baseline - 2, width);
-    ctx.fillStyle = face.corners ? "#f2c59b" : copper;
-    ctx.fillText(digit, 0, baseline, width);
-  }
-  if (face.corners) {
-    points.forEach(([x, y], i) => {
-      ctx.save();
-      ctx.rotate(Math.atan2(x, -y));
-      ctx.translate(0, -45);
-      ctx.scale(1.08, 1.14);
-      engrave(String(face.corners[i]));
-      ctx.restore();
-    });
-  } else {
-    engrave(text);
-  }
+  const metrics = ctx.measureText(text);
+  const baseline = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+  ctx.fillStyle = "#0a0707";
+  ctx.fillText(text, 2, baseline + 5, width);
+  ctx.fillStyle = "#ffdab1";
+  ctx.fillText(text, -1, baseline - 2, width);
+  ctx.fillStyle = face.sides === 4 ? "#f2c59b" : copper;
+  ctx.fillText(text, 0, baseline, width);
   const texture = {tile, extent: radius * 128 / 124};
   variants.set(text, texture);
   return texture;
