@@ -185,13 +185,16 @@ function draw(canvas, die, value, label, progress, direction, flight) {
   const ctx = canvas.getContext("2d");
   const remaining = (1 - progress) ** 2;
   const rotate = pose(die.faces[value - 1], remaining, direction);
-  const scale = (die.faces.length === 4 ? 101 : 87) / die.radius;
+  const tetra = die.faces.length === 4;
+  const scale = (tetra ? 101 : 87) / die.radius;
+  // Raise the bottom-heavy triangular face, keeping flight and shadow aligned.
+  const floorY = tetra ? 170 : 192;
   ctx.resetTransform();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const lift = dropHeight(progress);
   const support = Math.max(...die.points.map(p => -dot(rotate(p), die.floor)));
   const height = support + lift * 30 / scale;
-  ctx.translate(140, 192 + die.floor[1] * height * scale);
+  ctx.translate(140, floorY + die.floor[1] * height * scale);
   ctx.scale(scale, scale);
 
   // Project the light-facing polygons together so shared edges leave no seams.
@@ -220,7 +223,7 @@ function draw(canvas, die, value, label, progress, direction, flight) {
     // Anchor the short drop to the final pose, even while corners rotate.
     const rest = pose(die.faces[value - 1]);
     const restingSupport = Math.max(...die.points.map(p => -dot(rest(p), die.floor)));
-    const center = rect.top + pixel * (192 + die.floor[1] * restingSupport * scale);
+    const center = rect.top + pixel * (floorY + die.floor[1] * restingSupport * scale);
     const layer = flight;
     const zoom = 1 + .09 * lift;
     const size = scale * pixel * zoom;
@@ -269,8 +272,6 @@ export function play(stage, {sides, rounds}) {
   const die = model(sides === 100 ? 10 : sides);
   const renderers = new Map();
   const visible = new Set();
-  const airborne = new Set();
-  let firstFrame = true;
   const overlay = document.createElement("canvas");
   overlay.className = "dice-flight";
   overlay.setAttribute("aria-hidden", "true");
@@ -286,22 +287,10 @@ export function play(stage, {sides, rounds}) {
     frame = null;
     const progress = Math.min(1, (now - start) / 1500);
     try {
-      // The canvas includes shadow padding. Measure its flex item instead,
-      // so wrapped lines within a single round are checked independently.
-      const bounds = stage.getBoundingClientRect();
-      const top = Math.max(0, bounds.top);
-      const bottom = Math.min(innerHeight, bounds.bottom);
-      for (const canvas of firstFrame ? visible : airborne) {
-        const slot = canvas.parentElement.getBoundingClientRect();
-        if (progress < 1 && slot.top >= top && slot.bottom <= bottom) {
-          airborne.add(canvas);
-        } else {
-          airborne.delete(canvas);
-        }
-      }
-      firstFrame = false;
+      // IntersectionObserver includes partially visible dice and follows scrolling.
+      const rolling = progress < 1 && visible.size > 0;
       let flight;
-      if (airborne.size) {
+      if (rolling) {
         if (!overlay.isConnected) document.body.append(overlay);
         const ratio = Math.min(devicePixelRatio, 2);
         const width = Math.round(overlay.clientWidth * ratio);
@@ -311,14 +300,23 @@ export function play(stage, {sides, rounds}) {
         const ctx = overlay.getContext("2d");
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.clearRect(0, 0, overlay.clientWidth, overlay.clientHeight);
+        // Allow the drop above the first row, but never paint on the results below.
+        const bounds = stage.getBoundingClientRect();
+        const top = stage.scrollTop > 0 ? bounds.top : 0;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, top, overlay.clientWidth, Math.max(0, bounds.bottom - top));
+        ctx.clip();
         flight = ctx;
       } else {
         overlay.remove();
       }
       for (const canvas of visible) {
-        renderers.get(canvas)(airborne.has(canvas) ? progress : 1, flight);
+        renderers.get(canvas)(progress, flight);
       }
-      if (airborne.size) frame = requestAnimationFrame(paint);
+      flight?.restore();
+      if (progress < 1) frame = requestAnimationFrame(paint);
+      else stage.classList.remove("rolling");
     } catch {
       stop();
     }
@@ -329,7 +327,6 @@ export function play(stage, {sides, rounds}) {
         entry.target.width = 280;
         visible.add(entry.target);
       } else if (visible.delete(entry.target)) {
-        airborne.delete(entry.target);
         // Release the backing bitmap while keeping the CSS layout stable.
         entry.target.width = 0;
       }
@@ -360,12 +357,18 @@ export function play(stage, {sides, rounds}) {
         renderers.set(canvas, (t, flight) => draw(canvas, die, target || 10, label, t, direction, flight));
         group.append(canvas);
       });
+      if (sides === 100) {
+        group.classList.add("percentile");
+        const result = document.createElement("b");
+        result.textContent = value;
+        group.append(result);
+      }
       row.append(group);
     });
     stage.append(row);
   }
-  if (sides === 100) stage.prepend("십의 자리 + 일의 자리 · 00 + 0은 100");
   stage.hidden = false;
   for (const canvas of renderers.keys()) observer.observe(canvas);
+  frame = requestAnimationFrame(paint);
   return stop;
 }

@@ -80,7 +80,7 @@ class DiceTrayTests(unittest.TestCase):
             self.assertEqual(response.status_code, 400)
             self.assertIn('role="alert"', response.get_data(as_text=True))
             self.assertNotIn('id="roll-data"', response.get_data(as_text=True))
-        for expression, mode in [("2d6++1", "normal"), ("100d6", "normal"), ("0d6", "normal"), ("d7", "normal"), ("2d20", "disadvantage"), ("d20", "bad"), ("d6", "advantage")]:
+        for expression, mode in [("2d6++1", "normal"), ("100d6", "normal"), ("0d6", "normal"), ("d7", "normal"), ("2d20", "disadvantage"), ("d20", "bad"), ("2d6", "advantage")]:
             with self.subTest(expression=expression, mode=mode):
                 response = self.client.post("/", data={"expression": expression, "mode": mode})
                 self.assertEqual(response.status_code, 400)
@@ -97,6 +97,21 @@ class DiceTrayTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db_path)) as db:
             self.assertEqual(db.execute("SELECT expression, total FROM rolls").fetchall(), [("d6", 5)])
 
+    def test_single_roll_separates_faces_from_modifier(self):
+        for mode, modifier in [("normal", "+3"), ("advantage", "-2"), ("disadvantage", "0")]:
+            data = {"expression": "2d6" if mode == "normal" else "d6", "modifier": modifier, "mode": mode}
+            with self.subTest(mode=mode), patch("app.random.randint", side_effect=[2, 5]):
+                html = self.client.post("/", data=data, follow_redirects=True).get_data(as_text=True)
+                self.assertIn('class="faces single-roll"', html)
+                self.assertEqual(html.count('class="face ') + html.count('class="face"'), 2)
+                if mode != "normal":
+                    chosen = 5 if mode == "advantage" else 2
+                    self.assertIn(f'class="face chosen">{chosen}</span>', html)
+                if modifier == "0":
+                    self.assertNotIn('class="roll-modifier"', html)
+                else:
+                    self.assertIn(f'class="roll-modifier" aria-label="보정치">{modifier}</span>', html)
+
     def test_repeated_rolls_and_refresh(self):
         data = {"expression": "2d6", "modifier": "+3", "repeat_count": "3"}
         with patch("app.random.randint", side_effect=[4, 5, 2, 6, 1, 3]):
@@ -106,7 +121,7 @@ class DiceTrayTests(unittest.TestCase):
             self.assertEqual(html.count("<output>"), 3)
             history = html.split('<h2 id="history">')[1].split("</section>")[0]
             self.assertNotIn("12 / 11 / 7", history)
-            self.assertIn('<span class="times">×3</span>', history)
+            self.assertIn('<span class="times">3회</span>', history)
             for total in (12, 11, 7):
                 self.assertIn(f"<output>{total}</output>", html)
             self.assertIn('data-repeat-count="3"', html)
@@ -117,6 +132,18 @@ class DiceTrayTests(unittest.TestCase):
         results = json.loads(rows[0][1])
         self.assertEqual([r["faces"] for r in results], [[4, 5], [2, 6], [1, 3]])
         self.assertEqual([r["total"] for r in results], [12, 11, 7])
+
+    def test_keep_high_or_low_for_any_single_die(self):
+        for sides in (4, 6, 8, 10, 12, 20, 100):
+            for mode, label, chosen in (("advantage", "큰 값", sides), ("disadvantage", "작은 값", 1)):
+                with self.subTest(sides=sides, mode=mode), patch("app.random.randint", side_effect=[1, sides]):
+                    response = self.client.post("/", data={
+                        "expression": f"1d{sides}", "modifier": "+2", "mode": mode,
+                    }, follow_redirects=True)
+                    html = response.get_data(as_text=True)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn(f"<output>{chosen + 2}</output>", html)
+                    self.assertIn(f"<small>{label}</small>", html)
 
     def test_repeated_modes(self):
         for mode, totals in [("advantage", [14, 7]), ("disadvantage", [5, 7])]:
@@ -147,6 +174,7 @@ class DiceTrayTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertEqual(html.count("<output>9900</output>"), 20)
         self.assertEqual(html.count("data-repeat-count="), 12)
+        self.assertIn("최근 굴림 <span>12</span>", html)
         self.assertNotIn('data-modifier="+1"', html)
         self.assertIn('data-modifier="+2"', html)
 
@@ -163,7 +191,7 @@ class DiceTrayTests(unittest.TestCase):
             self.assertIn("5 + 2", html)
             history = html.split('<h2 id="history">')[1].split("</section>")[0]
             self.assertNotIn(">7<", history)
-            self.assertIn('<span class="times">×1</span>', history)
+            self.assertIn('<span class="times">1회</span>', history)
             self.assertIn('data-repeat-count="1"', html)
         self.assertEqual(self.client.post("/", data={"expression": "d6", "repeat_count": "2"}).status_code, 303)
 

@@ -7,31 +7,36 @@
   display: grid;
   justify-items: center;
   gap: .3rem;
-  padding: .6rem .15rem;
+  background: #ffffff04;
+  border-color: #ffffff12;
+  border-radius: 6px;
+  padding: .75rem .15rem;
+  color: #ccc5d0;
+  font-size: .875rem;
+  font-weight: 500;
 }
 
+.quick button:enabled:hover { color: var(--text); }
 .quick svg, .preview-die {
-  width: min(100%, 48px);
-  height: 48px;
-  fill: #20332b;
+  width: min(100%, 38px);
+  height: 38px;
+  fill: #211925;
   stroke: currentColor;
-  stroke-width: 2.6;
+  stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.quick [aria-pressed="true"] {
-  color: #f3d797;
-  background: #384437;
-  border-color: currentColor;
-  box-shadow: inset 0 0 0 1px currentColor;
+.quick button[aria-pressed="true"]:enabled {
+  color: #f4d49d;
+  background: #dba66a15;
+  border-color: #eac08b8c;
 }
-
 .preview-die {
-  width: 104px;
-  height: 104px;
+  width: 84px;
+  height: 84px;
   margin: 0 auto .65rem;
-  color: #f3d797;
-  filter: drop-shadow(0 7px 5px #08171080);
+  color: var(--copper);
+  filter: drop-shadow(0 7px 5px #130b1680);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -49,12 +54,12 @@
   to { opacity: 1; transform: none; }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 600px) {
   .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-.tray:has(.rounds) { justify-content: stretch; }
-.result { min-width: 0; }
+.result { min-width: 0; font-variant-numeric: tabular-nums; }
+.result > span:last-child { color: #e4d4e2; line-height: 1.5; }
 .rounds {
   max-height: min(45vh, 22rem);
   margin: .75rem 0 0;
@@ -65,41 +70,93 @@
 .rounds li {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) 3.5rem 4rem;
-  border-color: #ffffff26;
+  border-color: #ffffff18;
 }
 .rounds li:last-child { border: 0; }
 .rounds output { font: bold 1.35rem system-ui; text-align: right; }
 .faces { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.single-roll { justify-content: center; }
+.roll-modifier { margin-inline-start: .4rem; color: var(--rose); font-weight: 550; white-space: nowrap; }
 .face {
   min-width: 2rem;
   padding: .25rem;
-  background: #152e25;
-  border: 1px solid #658777;
-  border-radius: .4rem;
+  background: #141418bd;
+  border: 1px solid #ffffff26;
+  border-radius: .15rem;
 }
-.chosen { background: #f3d797; color: #152e25; border-color: transparent; }
-.discarded { opacity: .7; }
+.tray:not(:has(.rolling)) .chosen { border-color: var(--accent); }
 @media (max-width: 760px) {
   .rounds li { grid-template-columns: auto 1fr auto; }
   .faces { grid-row: 2; grid-column: 1 / -1; }
   .rounds li > span:nth-child(3) { text-align: right; }
 }
 
-.skip { grid-column: 1 / -1; display: flex; align-items: center; cursor: pointer; }
-.skip input { width: 1.1rem; height: 1.1rem; accent-color: #f3d797; }
 .tray {
-  background:
-    repeating-linear-gradient(55deg, #ffffff03 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(-55deg, #00180c08 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 50% 30%, #386553, #1c4033 72%, #152f26);
-  box-shadow: inset 0 3px 14px #071c15a6, inset 0 0 0 5px #10281f,
-              inset 0 0 0 6px #d4bc7652;
+  background: radial-gradient(ellipse at center, #42344088, #201d26);
+  border-radius: 6px;
+  border: 1px solid #fff1ff0f;
+
+  position: relative;
+  isolation: isolate;
+}
+.tray::before {
+  content: "";
+  position: absolute;
+  inset: .75rem;
+  z-index: -1;
+  background: url("../images/astrolabe.svg") center / contain no-repeat;
+  opacity: .13;
+  pointer-events: none;
+}
+.tray:has(.rounds) {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.tray:has(.rounds)::before { content: none; }
+
+/* Share the dice row so the motif stays fixed while the models scroll. */
+.tray:has(.rounds) .stage {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: .75rem;
+  background: radial-gradient(ellipse at top, #433e478c, #26232c80);
+}
+.tray:has(.rounds):has(.stage:not([hidden]))::before {
+  content: "";
+  grid-area: 1 / 1;
+  position: relative;
+  inset: auto;
+  margin: .75rem;
+}
+.tray:has(.rounds) .result {
+  padding: 1rem;
+  background: linear-gradient(#26232c80, #11101566);
+}
+@media (max-width: 480px) {
+  .tray:has(.rounds) .result { padding: .75rem; }
 }
 .tray:has(.stage) { grid-template-columns: minmax(0, 1fr); }
 .stage { overflow-x: hidden; max-height: min(34vh, 18rem); overflow-y: auto; margin-bottom: .25rem; font-size: .85rem; }
 .models { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem; padding: .25rem; }
-.models + .models { border-top: 1px solid #ffffff26; }
+.models + .models { border-top: 1px solid #ffffff18; }
 .models span { position: relative; display: flex; border-radius: 50%; }
+.models:has(.percentile) { gap: .75rem; padding-block: .6rem; }
+.models .percentile {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0;
+  padding: .25rem .5rem .5rem;
+  background-color: #ffffff0a;
+  border-radius: 6px;
+}
+.percentile b {
+  grid-column: 1 / -1;
+  font-size: .95rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
 /* Reserve transparent space around each die for its projected shadow. */
 .models canvas {
   --size: clamp(76px, 10vw, 108px);
@@ -109,16 +166,10 @@
   pointer-events: none;
 }
 .models:has(span:nth-of-type(4)) canvas { --size: 54px; }
-.models .picked { background: radial-gradient(ellipse, #f3d79752, transparent 72%); }
-.models .picked::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 32%;
-  width: 36%;
-  height: 3px;
-  background: #f3d797;
-  border-radius: 2px;
+.stage:not(.rolling) .picked {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  border-radius: 6px;
 }
 .stage:has(.models + .models) { max-height: min(42vh, 20rem); }
 .models:has(strong) canvas { --size: min(18vw, 78px); }
@@ -131,4 +182,16 @@
   height: 100%;
   z-index: 2147483647;
   pointer-events: none;
+}
+
+/* Keep the wide, scrollable layout for multiple dice and repeated rolls. */
+@media (min-width: 541px) {
+  .tray:has(.stage:not([hidden]) .models > span:only-child > canvas:only-child):not(:has(.rounds)) {
+    grid-template-columns: repeat(2, minmax(0, 210px));
+    align-items: center;
+  }
+  .tray:has(.stage:not([hidden]) .models > span:only-child > canvas:only-child):not(:has(.rounds))::before {
+    background-position: calc(50% - 105px) center;
+  }
+  .models > span:only-child > canvas:only-child { --size: 134px; }
 }
