@@ -70,3 +70,9 @@ Chrome과 Node.js용 `playwright` 패키지가 설치되어 있으면 임시 프
 ```sh
 .venv/bin/python -m flask --app app run --port 5097
 ```
+
+## 라이선스
+
+이 프로젝트에서 작성한 코드와 문서는 [MIT 라이선스](LICENSE)로 배포됩니다.
+
+Pretendard Variable과 Almendra SC에는 SIL Open Font License 1.1이 적용됩니다. [외부 저작물 및 라이선스](THIRD-PARTY-NOTICES.md)에서 저작권 표시와 라이선스 전문을 확인할 수 있습니다.

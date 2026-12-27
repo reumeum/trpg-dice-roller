@@ -1,4 +1,5 @@
 {
+  "footer.report_bug": "버그 신고",
   "error.expression": "주사위 수식은 2d6 또는 d20처럼 입력해 주세요.",
   "error.modifier": "보정치는 +3, -1처럼 네 자리 이하 정수로 입력해 주세요.",
   "error.sides": "d4, d6, d8, d10, d12, d20, d100을 사용할 수 있어요.",
