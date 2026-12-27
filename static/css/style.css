@@ -39,7 +39,7 @@ h1::before {
   content: "";
   width: 1.5em;
   height: 1.5em;
-  background: url("../images/compass.svg") center / contain no-repeat;
+  background: url("../images/favicon.svg") center / contain no-repeat;
 }
 h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 main { margin-block: 2.25rem; }
