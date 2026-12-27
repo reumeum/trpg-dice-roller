@@ -27,8 +27,8 @@ def parse_expression(expression, mode, adjustment):
         raise ValueError("d4, d6, d8, d10, d12, d20, d100을 사용할 수 있어요.")
     if mode not in ("normal", "advantage", "disadvantage"):
         raise ValueError("굴림 방식을 선택해 주세요.")
-    if mode != "normal" and (count != 1 or sides != 20):
-        raise ValueError("이점과 불리는 d20 한 개를 굴릴 때 쓸 수 있어요.")
+    if mode != "normal" and count != 1:
+        raise ValueError("큰 값과 작은 값은 주사위 한 개를 선택했을 때만 쓸 수 있어요.")
 
     return count, sides, modifier
 
@@ -153,6 +153,6 @@ def index():
 
     return render_template(
         "index.html", dice=DICE, expression=expression, modifier=adjustment, mode=mode,
-        modes={"normal": "일반", "advantage": "이점", "disadvantage": "불리"},
+        modes={"normal": "일반", "advantage": "큰 값", "disadvantage": "작은 값"},
         error=error, repeat_count=repeat_count, history=history, result=result,
     ), 400 if error else 200

@@ -31,6 +31,18 @@ function syncSelection() {
   return active;
 }
 
+const modeHint = document.getElementById("mode-hint");
+
+function syncModes(dice) {
+  const allowed = dice?.count === 1 && count.valueAsNumber === 1 &&
+    document.querySelector('.quick [aria-pressed="true"]') !== null;
+  if (!allowed) fields.mode.value = "normal";
+  for (const radio of fields.mode) {
+    if (radio.value !== "normal") radio.disabled = !allowed;
+  }
+  modeHint.hidden = allowed;
+}
+
 function updateSummary() {
   for (const input of [count, fields.repeat_count]) {
     const [minus, plus] = input.parentElement.querySelectorAll("button");
@@ -38,6 +50,7 @@ function updateSummary() {
     plus.disabled = input.valueAsNumber >= Number(input.max);
   }
   const dice = parseDice();
+  syncModes(dice);
   const adjustment = fields.modifier.value.trim();
   const value = Number(adjustment);
   bonus.classList.toggle("positive", value > 0);
@@ -55,14 +68,12 @@ function updateSummary() {
   const modifier = Number(adjustment);
   const suffix = modifier > 0 ? "+" + modifier : modifier || "";
   summary.querySelector("strong").textContent = `${dice.count}d${dice.sides}${suffix} × ${repeat}회`;
-  let description = `${dice.sides}면체 주사위 ${dice.count}개를 ${repeat}회 굴립니다.`;
-  if (mode !== "normal") {
+  const description = summary.querySelector("span");
+  description.hidden = mode === "normal";
+  if (!description.hidden) {
     const pick = mode === "advantage" ? "큰" : "작은";
-    description = dice.count === 1 && dice.sides === 20
-      ? `매회 d20 두 개 중 ${pick} 눈을 선택합니다.`
-      : "이점과 불리는 d20 한 개에만 적용할 수 있어요.";
+    description.textContent = `매회 d${dice.sides} 두 개 중 ${pick} 눈을 선택합니다.`;
   }
-  summary.querySelector("span").textContent = description;
 }
 
 function withModifier(base) {
@@ -164,7 +175,27 @@ const pendingRoll = "dice.pendingRoll";
 
 const skipKey = "dice.skipAnimation";
 const skip = fields.skip_animation;
+const settingsSkip = document.getElementById("settings-skip");
 let stopAnimation;
+
+for (const button of document.querySelectorAll("nav [aria-controls]")) {
+  button.addEventListener("click", () => {
+    settingsSkip.checked = skip.checked;
+    document.getElementById(button.getAttribute("aria-controls")).showModal();
+  });
+}
+
+for (const toggle of [skip, settingsSkip]) {
+  toggle.addEventListener("change", () => {
+    skip.checked = settingsSkip.checked = toggle.checked;
+    if (skip.checked) stopAnimation?.();
+    try {
+      sessionStorage.setItem(skipKey, skip.checked ? "1" : "0");
+    } catch {
+      // Keep both switches usable when storage is unavailable.
+    }
+  });
+}
 
 async function playResult() {
   const stage = tray.querySelector(".stage");
@@ -173,10 +204,13 @@ async function playResult() {
     sessionStorage.removeItem(pendingRoll);
     skip.checked = sessionStorage.getItem(skipKey) === "1";
     if (!pending || !stage || skip.checked || reduceMotion.matches) return;
+    stage.classList.add("rolling");
     const data = JSON.parse(document.getElementById("roll-data").textContent);
     const { play } = await import("./dice-3d.js");
     if (stage.isConnected && !reduceMotion.matches && !skip.checked) {
       stopAnimation = play(stage, data);
+    } else {
+      stage.classList.remove("rolling");
     }
   } catch {
     stage?.remove();
@@ -187,13 +221,9 @@ playResult();
 reduceMotion.addEventListener("change", () => {
   if (reduceMotion.matches) stopAnimation?.();
 });
-skip.addEventListener("change", () => {
-  if (skip.checked) stopAnimation?.();
-});
 form.addEventListener("submit", () => {
   try {
     sessionStorage.removeItem(pendingRoll);
-    sessionStorage.setItem(skipKey, skip.checked ? "1" : "0");
     if (!skip.checked && !reduceMotion.matches) sessionStorage.setItem(pendingRoll, "1");
   } catch {
     // The server-rendered result remains available without storage.

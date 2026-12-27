@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -160 320 320" fill="none" stroke="#f4d4aa" stroke-width=".8">
+ <circle r="147"/><circle r="141" stroke-dasharray="1 11.3" stroke-width="5"/><circle r="135"/>
+ <circle r="87"/>
+ <path d="M0-135 117 67.5H-117ZM0 135 117-67.5H-117Z"/>
+ <path id="star" d="M0-159 3-147 0-135-3-147Z" fill="#f4d4aa"/>
+ <use href="#star" transform="rotate(90)"/><use href="#star" transform="rotate(180)"/><use href="#star" transform="rotate(270)"/>
+</svg>
