@@ -15,7 +15,10 @@
 <section aria-label="주사위 굴리기">
 <div class="tray" aria-live="polite">
 {% if result %}
-<svg class="rolling-die" aria-hidden="true"><use href="#d{{ expression.split('d')[-1]|int }}"/></svg>
+{% if result.rounds %}
+<div class="stage" hidden tabindex="0" aria-label="회차별 3D 주사위"></div>
+<script type="application/json" id="roll-data">{{ {"sides": expression.split('d')[-1]|int, "rounds": result.rounds}|tojson }}</script>
+{% endif %}
 {% include 'components/roll-results.html' %}
 {% else %}
 <span>주사위를 골라 굴려보세요.</span>
@@ -60,6 +63,7 @@
 </fieldset>
 <label class="formula">수식 직접 입력<input name="expression" value="{{ expression }}" placeholder="2d6+3" maxlength="24" required></label>
 <div class="summary" aria-live="polite" hidden><strong></strong><span></span></div>
+<label class="skip"><input type="checkbox" name="skip_animation">주사위 애니메이션 생략</label>
 <button type="submit" class="roll">굴리기</button>
 </form>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
