@@ -58,15 +58,28 @@ class DiceTrayTests(unittest.TestCase):
         for sides in (4, 6, 8, 10, 12, 20, 100):
             self.assertIn(f'<symbol id="d{sides}"', html)
             self.assertIn(f'<use href="#d{sides}"/>', html)
-        self.assertNotIn('class="rolling-die"', html)
-        response = self.client.post("/", data={"expression": "2D6", "modifier": "+3"}, follow_redirects=True)
-        self.assertIn('class="rolling-die" aria-hidden="true"><use href="#d6"/>', response.get_data(as_text=True))
+        self.assertNotIn('id="roll-data"', html)
+        self.assertIn('name="skip_animation"', html)
+
+    def test_animation_uses_saved_faces(self):
+        for repeat in (1, 3):
+            with patch("app.random.randint", side_effect=[2, 5] * repeat):
+                response = self.client.post("/", data={
+                    "expression": "2D6", "modifier": "+3", "repeat_count": repeat,
+                }, follow_redirects=True)
+            html = response.get_data(as_text=True)
+            data = json.loads(html.split('id="roll-data">')[1].split("</script>")[0])
+            self.assertEqual(data["sides"], 6)
+            self.assertEqual(data["rounds"], [
+                {"faces": [2, 5], "chosen": None, "modifier": 3, "total": 10}
+            ] * repeat)
 
     def test_invalid_rolls_are_not_saved(self):
         for modifier in ("++1", "+", "1.5", "10000"):
             response = self.client.post("/", data={"expression": "d6", "modifier": modifier})
             self.assertEqual(response.status_code, 400)
             self.assertIn('role="alert"', response.get_data(as_text=True))
+            self.assertNotIn('id="roll-data"', response.get_data(as_text=True))
         for expression, mode in [("2d6++1", "normal"), ("100d6", "normal"), ("0d6", "normal"), ("d7", "normal"), ("2d20", "disadvantage"), ("d20", "bad"), ("d6", "advantage")]:
             with self.subTest(expression=expression, mode=mode):
                 response = self.client.post("/", data={"expression": expression, "mode": mode})

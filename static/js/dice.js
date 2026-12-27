@@ -106,7 +106,7 @@ form.addEventListener("input", updateSummary);
 
 function showSelection() {
   const choice = syncSelection();
-  tray.classList.remove("rolling");
+  stopAnimation?.();
   if (!choice) {
     tray.textContent = "주사위를 골라 굴려보세요.";
     return;
@@ -162,23 +162,40 @@ for (const button of document.querySelectorAll("[data-dice]")) {
 
 const pendingRoll = "dice.pendingRoll";
 
-// Consume the flag even on validation errors. Storage may be disabled.
-try {
-  const pending = sessionStorage.getItem(pendingRoll);
-  sessionStorage.removeItem(pendingRoll);
-  const die = document.querySelector(".rolling-die");
-  if (pending && die && !reduceMotion.matches) {
-    tray.classList.add("rolling");
-    die.addEventListener("animationend", () => tray.classList.remove("rolling"));
+const skipKey = "dice.skipAnimation";
+const skip = fields.skip_animation;
+let stopAnimation;
+
+async function playResult() {
+  const stage = tray.querySelector(".stage");
+  try {
+    const pending = sessionStorage.getItem(pendingRoll);
+    sessionStorage.removeItem(pendingRoll);
+    skip.checked = sessionStorage.getItem(skipKey) === "1";
+    if (!pending || !stage || skip.checked || reduceMotion.matches) return;
+    const data = JSON.parse(document.getElementById("roll-data").textContent);
+    const { play } = await import("./dice-3d.js");
+    if (stage.isConnected && !reduceMotion.matches && !skip.checked) {
+      stopAnimation = play(stage, data);
+    }
+  } catch {
+    stage?.remove();
   }
-} catch {
-  // The server-rendered result is visible by default.
 }
 
+playResult();
+reduceMotion.addEventListener("change", () => {
+  if (reduceMotion.matches) stopAnimation?.();
+});
+skip.addEventListener("change", () => {
+  if (skip.checked) stopAnimation?.();
+});
 form.addEventListener("submit", () => {
   try {
-    sessionStorage.setItem(pendingRoll, "1");
+    sessionStorage.removeItem(pendingRoll);
+    sessionStorage.setItem(skipKey, skip.checked ? "1" : "0");
+    if (!skip.checked && !reduceMotion.matches) sessionStorage.setItem(pendingRoll, "1");
   } catch {
-    // Continue with a normal form submission.
+    // The server-rendered result remains available without storage.
   }
 });
