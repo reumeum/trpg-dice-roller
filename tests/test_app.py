@@ -52,6 +52,15 @@ class DiceTrayTests(unittest.TestCase):
             for sides in (4, 6, 8, 10, 12, 20, 100):
                 self.assertIn(f'type="button" data-dice="d{sides}">', html)
 
+    def test_dice_icons_and_result(self):
+        html = self.client.get("/").get_data(as_text=True)
+        for sides in (4, 6, 8, 10, 12, 20, 100):
+            self.assertIn(f'<symbol id="d{sides}"', html)
+            self.assertIn(f'<use href="#d{sides}"/>', html)
+        self.assertNotIn('class="rolling-die"', html)
+        response = self.client.post("/", data={"expression": "2D6", "modifier": "+3"}, follow_redirects=True)
+        self.assertIn('class="rolling-die" aria-hidden="true"><use href="#d6"/>', response.get_data(as_text=True))
+
     def test_invalid_rolls_are_not_saved(self):
         for modifier in ("++1", "+", "1.5", "10000"):
             response = self.client.post("/", data={"expression": "d6", "modifier": modifier})

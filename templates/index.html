@@ -4,45 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>다이스 트레이</title>
-<style>
-* { box-sizing: border-box; }
-body { margin: 0; padding: 3rem 1rem; background: #101714; color: #eee9da; font: 1rem system-ui, sans-serif; color-scheme: dark; }
-main { max-width: 65rem; margin: auto; }
-h1 { font-family: Georgia, serif; font-size: clamp(2rem, 6vw, 4rem); margin: 0 0 1.5rem; color: #f3d797; }
-h2 { margin-top: 0; font-size: 1rem; }
-.layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
-section { background: #1a2420; border: 1px solid #425448; border-radius: 1.2rem; padding: 1.25rem; min-width: 0; }
-.tray { min-height: 13rem; display: grid; place-content: center; text-align: center; background: radial-gradient(ellipse at top, #315747, #162d24); border: 1px solid #597461; border-radius: .85rem; padding: 1rem; overflow-wrap: anywhere; }
-output { display: block; font: 4.5rem Georgia, serif; color: #f3d797; }
-.quick, .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; align-items: end; }
-label { display: grid; gap: .4rem; flex: 1 1 8rem; min-width: 0; }
-input, button, select { font: inherit; color: inherit; background: #26362e; border: 1px solid #5c7163; border-radius: .5rem; padding: .6rem .75rem; min-width: 0; }
-button { cursor: pointer; }
-button:hover { border-color: #f3d797; }
-.roll { background: #f3d797; color: #22251e; font-weight: bold; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border-bottom: 1px solid #425448; padding: .5rem 0; }
-.error { color: #ffb8a8; }
-@media (max-width: 640px) { body { padding-top: 1.25rem; } .layout { grid-template-columns: 1fr; } }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dice.css') }}">
 </head>
 <body>
+{% include 'components/dice-icons.html' %}
 <main>
 <h1>다이스 트레이</h1>
 <div class="layout">
 <section aria-label="주사위 굴리기">
 <div class="tray" aria-live="polite">
 {% if result %}
+<svg class="rolling-die" aria-hidden="true"><use href="#d{{ expression.split('d')[-1]|int }}"/></svg>
+<div class="result">
 <span>{{ result.expression }} · {{ modes[result.mode] }}</span>
 <output>{{ result.total }}</output>
 <span>{{ result.detail }}</span>
+</div>
 {% else %}
 <span>주사위를 골라 굴려보세요.</span>
 {% endif %}
 </div>
 <div class="quick" role="group" aria-label="주사위 선택">
 {% for sides in dice %}
-<button type="button" data-dice="d{{ sides }}">d{{ sides }}</button>
+<button type="button" data-dice="d{{ sides }}">
+  <svg aria-hidden="true"><use href="#d{{ sides }}"/></svg>
+  d{{ sides }}
+</button>
 {% endfor %}
 </div>
 <form class="controls" method="post" action="/">
@@ -76,20 +64,6 @@ li { display: flex; align-items: center; justify-content: space-between; gap: .5
 </section>
 </div>
 </main>
-<script>
-const fields = document.querySelector(".controls").elements;
-for (const button of document.querySelectorAll("[data-dice]")) {
-  button.addEventListener("click", () => {
-    const { dice, modifier, mode } = button.dataset;
-    fields.expression.value = dice;
-    if (mode !== undefined) {
-      fields.modifier.value = modifier;
-      fields.mode.value = mode;
-    }
-    document.querySelector(".error")?.remove();
-    fields.expression.focus();
-  });
-}
-</script>
+<script src="{{ url_for('static', filename='js/dice.js') }}"></script>
 </body>
 </html>
