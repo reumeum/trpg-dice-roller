@@ -1,3 +1,8 @@
+const messages = JSON.parse(document.getElementById("messages").textContent);
+function translate(key, values = {}) {
+  return messages[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
+
 const form = document.querySelector(".controls");
 const fields = form.elements;
 const choices = document.querySelectorAll(".quick button");
@@ -67,12 +72,12 @@ function updateSummary() {
 
   const modifier = Number(adjustment);
   const suffix = modifier > 0 ? "+" + modifier : modifier || "";
-  summary.querySelector("strong").textContent = `${dice.count}d${dice.sides}${suffix} × ${repeat}회`;
+  const rolls = translate(repeat === 1 ? "roll.one" : "roll.many", {count: repeat});
+  summary.querySelector("strong").textContent = `${dice.count}d${dice.sides}${suffix} × ${rolls}`;
   const description = summary.querySelector("span");
   description.hidden = mode === "normal";
   if (!description.hidden) {
-    const pick = mode === "advantage" ? "큰" : "작은";
-    description.textContent = `매회 d${dice.sides} 두 개 중 ${pick} 눈을 선택합니다.`;
+    description.textContent = translate("summary." + mode, {sides: dice.sides});
   }
 }
 
@@ -119,7 +124,7 @@ function showSelection() {
   const choice = syncSelection();
   stopAnimation?.();
   if (!choice) {
-    tray.textContent = "주사위를 골라 굴려보세요.";
+    tray.textContent = translate("empty");
     return;
   }
 
@@ -149,7 +154,50 @@ bonus.addEventListener("blur", () => {
     updateSummary();
   }
 });
+// Use a fresh GET even on validation pages, where reloading would repeat a POST.
+const draftKey = "dice.languageDraft";
+document.getElementById("language").addEventListener("change", event => {
+  const language = event.target.value;
+  document.cookie = `language=${language}; Path=/; Max-Age=${language ? 31536000 : 0}; SameSite=Lax`;
+  const url = new URL(location.href);
+  if (!tray.querySelector(".result")) url.searchParams.delete("result");
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({
+      expression: fields.expression.value, modifier: bonus.value,
+      repeat: fields.repeat_count.value, mode: fields.mode.value,
+      error: document.querySelector(".error")?.dataset.key,
+    }));
+  } catch {
+    // Language selection still works without tab storage.
+  }
+  location.replace(url.href);
+});
+
+function restoreDraft() {
+  let draft;
+  try {
+    draft = JSON.parse(sessionStorage.getItem(draftKey));
+    sessionStorage.removeItem(draftKey);
+  } catch {
+    return;
+  }
+  if (!draft) return;
+  fields.expression.value = draft.expression;
+  bonus.value = draft.modifier;
+  fields.repeat_count.value = draft.repeat;
+  fields.mode.value = draft.mode;
+  if (draft.error && messages[draft.error]) {
+    const error = document.createElement("p");
+    error.className = "error";
+    error.dataset.key = draft.error;
+    error.setAttribute("role", "alert");
+    error.textContent = translate(draft.error);
+    form.after(error);
+  }
+}
+
 syncModifier();
+restoreDraft();
 window.addEventListener("pageshow", syncSelection);
 syncSelection();
 
@@ -208,7 +256,7 @@ async function playResult() {
     const data = JSON.parse(document.getElementById("roll-data").textContent);
     const { play } = await import("./dice-3d.js");
     if (stage.isConnected && !reduceMotion.matches && !skip.checked) {
-      stopAnimation = play(stage, data);
+      stopAnimation = play(stage, data, index => translate("round", {count: index}));
     } else {
       stage.classList.remove("rolling");
     }

@@ -69,9 +69,11 @@
 }
 .rounds li {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) 3.5rem 4rem;
+  grid-template-columns: minmax(var(--round-width, 2.5rem), max-content) minmax(0, 1fr) 3.5rem 4rem;
   border-color: #ffffff18;
 }
+.rounds:lang(en) { --round-width: 5.5rem; }
+.rounds li > span:first-child, .models strong { white-space: nowrap; }
 .rounds li:last-child { border: 0; }
 .rounds output { font: bold 1.35rem system-ui; text-align: right; }
 .faces { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }

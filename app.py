@@ -8,7 +8,10 @@ from pathlib import Path
 
 from flask import Flask, redirect, render_template, request, url_for
 
+from i18n import language_context
+
 app = Flask(__name__)
+app.context_processor(language_context)
 DICE = (4, 6, 8, 10, 12, 20, 100)
 EXPRESSION = re.compile(r"([1-9][0-9]?)?d([0-9]{1,3})")
 
@@ -16,26 +19,26 @@ EXPRESSION = re.compile(r"([1-9][0-9]?)?d([0-9]{1,3})")
 def parse_expression(expression, mode, adjustment):
     match = EXPRESSION.fullmatch(expression)
     if match is None:
-        raise ValueError("주사위 수식은 2d6 또는 d20처럼 입력해 주세요.")
+        raise ValueError("error.expression")
 
     count = int(match[1] or 1)
     sides = int(match[2])
     if adjustment and not re.fullmatch(r"[+-]?[0-9]{1,4}", adjustment):
-        raise ValueError("보정치는 +3, -1처럼 네 자리 이하 정수로 입력해 주세요.")
+        raise ValueError("error.modifier")
     modifier = int(adjustment or 0)
     if sides not in DICE:
-        raise ValueError("d4, d6, d8, d10, d12, d20, d100을 사용할 수 있어요.")
+        raise ValueError("error.sides")
     if mode not in ("normal", "advantage", "disadvantage"):
-        raise ValueError("굴림 방식을 선택해 주세요.")
+        raise ValueError("error.mode")
     if mode != "normal" and count != 1:
-        raise ValueError("큰 값과 작은 값은 주사위 한 개를 선택했을 때만 쓸 수 있어요.")
+        raise ValueError("error.single")
 
     return count, sides, modifier
 
 
 def validate_repeat_count(value):
     if not re.fullmatch(r"[1-9]|1[0-9]|20", value):
-        raise ValueError("굴림 횟수는 1~20회 사이의 정수로 선택해 주세요.")
+        raise ValueError("error.repeat")
     return int(value)
 
 
@@ -153,6 +156,5 @@ def index():
 
     return render_template(
         "index.html", dice=DICE, expression=expression, modifier=adjustment, mode=mode,
-        modes={"normal": "일반", "advantage": "큰 값", "disadvantage": "작은 값"},
         error=error, repeat_count=repeat_count, history=history, result=result,
     ), 400 if error else 200
