@@ -153,12 +153,12 @@
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
-/* Reserve transparent space around each die for its projected shadow. */
+/* Keep vertical shadow space in the layout so the canvas cannot overflow a single row. */
 .models canvas {
   --size: clamp(76px, 10vw, 108px);
   width: calc(var(--size) * 1.4);
   height: calc(var(--size) * 1.6);
-  margin: calc(var(--size) * -.2);
+  margin-inline: calc(var(--size) * -.2);
   pointer-events: none;
 }
 .models:has(span:nth-of-type(4)) canvas { --size: 54px; }
