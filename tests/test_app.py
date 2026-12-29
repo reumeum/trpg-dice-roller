@@ -1,5 +1,6 @@
 from string import Formatter
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 from app import app
@@ -7,6 +8,28 @@ from i18n import MESSAGES
 
 
 class DiceTrayTests(unittest.TestCase):
+    def test_search_discovery(self):
+        client = app.test_client()
+        origin = "https://dicetray.vercel.app"
+        robots = client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertEqual(robots.mimetype, "text/plain")
+        self.assertIn(f"Sitemap: {origin}/sitemap.xml", robots.text)
+        sitemap = client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertEqual(sitemap.mimetype, "application/xml")
+        root = ET.fromstring(sitemap.data)
+        urls = [node.text for node in root.findall("{*}url/{*}loc")]
+        self.assertEqual(urls, [f"{origin}/", f"{origin}/?lang=en", f"{origin}/?lang=ko"])
+        for url in urls:
+            path = url.removeprefix(origin)
+            response = client.get(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("noindex", response.headers.get("X-Robots-Tag", "").lower())
+            self.assertIn(f'<link rel="canonical" href="{url}">', response.text)
+            for language in ("en", "ko"):
+                self.assertIn(f'hreflang="{language}" href="{origin}/?lang={language}"', response.text)
+
     def setUp(self):
         self.client = app.test_client()
         self.client.environ_base["HTTP_ACCEPT_LANGUAGE"] = "ko-KR"

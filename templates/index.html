@@ -7,6 +7,11 @@
 <meta name="google-site-verification" content="xOH_bx6-OkcLyB6Fl6QQF8VROCyd4mj-SJV8q6JjGJc">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t('title') }} | {{ t('title_description') }}</title>
+<meta name="description" content="{{ t('title_description') }}">
+<link rel="canonical" href="{{ share_url if shared_language else site_origin ~ url_for('index') }}">
+<link rel="alternate" hreflang="en" href="{{ site_origin }}/?lang=en">
+<link rel="alternate" hreflang="ko" href="{{ site_origin }}/?lang=ko">
+<link rel="alternate" hreflang="x-default" href="{{ site_origin }}/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ share_url if shared_language else site_origin ~ url_for('index') }}">
 <meta property="og:title" content="{{ t('title') }}">

@@ -2,12 +2,13 @@ import random
 import re
 from datetime import date
 
-from flask import Flask, render_template, request
+from flask import Flask, Response, render_template, request
 
 from i18n import language_context
 
 app = Flask(__name__)
 app.context_processor(language_context)
+SITE_ORIGIN = "https://dicetray.vercel.app"
 APP_VERSION = "1.0.0"
 DICE = (4, 6, 8, 10, 12, 20, 100)
 MODES = ("normal", "advantage", "disadvantage")
@@ -81,3 +82,23 @@ def roll():
         return roll_from_form(request.form)
     except ValueError as exc:
         return {"error": str(exc)}, 400
+
+
+@app.get("/robots.txt")
+def robots():
+    return Response(
+        f"User-agent: *\nAllow: /\nSitemap: {SITE_ORIGIN}/sitemap.xml\n",
+        mimetype="text/plain",
+    )
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    urls = [f"{SITE_ORIGIN}/", f"{SITE_ORIGIN}/?lang=en", f"{SITE_ORIGIN}/?lang=ko"]
+    entries = "".join(f"<url><loc>{url}</loc></url>" for url in urls)
+    return Response(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{entries}</urlset>",
+        mimetype="application/xml",
+    )
